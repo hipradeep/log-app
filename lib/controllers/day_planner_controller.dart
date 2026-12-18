@@ -1,27 +1,36 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/activity.dart';
+import '../models/check_in.dart';
 import '../models/day_plan_item.dart';
+import '../models/task.dart';
 import '../services/activity_service.dart';
+import '../services/check_in_service.dart';
 import '../services/day_plan_service.dart';
 import '../services/service_locator.dart';
 
 class DayPlannerController extends ChangeNotifier {
   final ActivityService _activityService;
+  final CheckInService _checkInService;
   final DayPlanService _dayPlanService;
   final DateTime today;
 
   StreamSubscription<List<Activity>>? _activitiesSub;
+  StreamSubscription<List<CheckIn>>? _checkInsSub;
+  StreamSubscription<List<Task>>? _tasksSub;
   StreamSubscription<List<DayPlanItem>>? _planItemsSub;
   StreamSubscription<List<DayPlanItem>>? _dueItemsSub;
 
   List<Activity> _allActivities = const [];
+  List<CheckIn> _checkIns = const [];
+  List<Task> _tasks = const [];
   List<DayPlanItem> _planItems = const [];
   List<DayPlanItem> _dueItems = const [];
 
   // Cached view lists (computed once per stream update, never in build)
   List<Activity> _todayActivities = const [];
   Set<String> _placedActivityIds = const {};
+  Set<String> _completedActivityIds = const {};
   List<DayPlanItem> _highItems = const [];
   List<DayPlanItem> _mediumItems = const [];
   List<DayPlanItem> _lowItems = const [];
@@ -29,9 +38,11 @@ class DayPlannerController extends ChangeNotifier {
 
   DayPlannerController({
     ActivityService? activityService,
+    CheckInService? checkInService,
     DayPlanService? dayPlanService,
     DateTime? date,
   })  : _activityService = activityService ?? getIt<ActivityService>(),
+        _checkInService = checkInService ?? getIt<CheckInService>(),
         _dayPlanService = dayPlanService ?? DayPlanService(),
         today = _normalizeDate(date ?? DateTime.now()) {
     _initStreams();
@@ -41,6 +52,7 @@ class DayPlannerController extends ChangeNotifier {
 
   List<Activity> get todayActivities => _todayActivities;
   Set<String> get placedActivityIds => _placedActivityIds;
+  Set<String> get completedActivityIds => _completedActivityIds;
   List<DayPlanItem> get dueItems => _dueItems;
   List<DayPlanItem> get highItems => _highItems;
   List<DayPlanItem> get mediumItems => _mediumItems;
@@ -57,6 +69,19 @@ class DayPlannerController extends ChangeNotifier {
     _activitiesSub = _activityService.getActivitiesStream().listen((activities) {
       _allActivities = activities;
       _recomputeActivities();
+      _recomputeCompletedActivities();
+      notifyListeners();
+    });
+
+    _checkInsSub = _checkInService.getCheckInsStreamForCurrentWeek().listen((checkIns) {
+      _checkIns = checkIns;
+      _recomputeCompletedActivities();
+      notifyListeners();
+    });
+
+    _tasksSub = _activityService.getTasksStreamForCurrentWeek().listen((tasks) {
+      _tasks = tasks;
+      _recomputeCompletedActivities();
       notifyListeners();
     });
 
@@ -88,6 +113,42 @@ class DayPlannerController extends ChangeNotifier {
 
   void _recomputeActivities() {
     _todayActivities = _allActivities.where(_isScheduledForToday).toList();
+  }
+
+  void _recomputeCompletedActivities() {
+    final Map<String, int> checkInCounts = {};
+    for (final c in _checkIns) {
+      if (c.checked &&
+          !c.skipped &&
+          c.timestamp.year == today.year &&
+          c.timestamp.month == today.month &&
+          c.timestamp.day == today.day) {
+        checkInCounts[c.activityId] = (checkInCounts[c.activityId] ?? 0) + 1;
+      }
+    }
+
+    final Map<String, int> taskCounts = {};
+    for (final t in _tasks) {
+      if (t.subTasks.isNotEmpty &&
+          t.timestamp.year == today.year &&
+          t.timestamp.month == today.month &&
+          t.timestamp.day == today.day &&
+          !taskCounts.containsKey(t.activityId)) {
+        taskCounts[t.activityId] = t.subTasks.where((st) => st.checked).length;
+      }
+    }
+
+    final completed = <String>{};
+    for (final a in _todayActivities) {
+      final target = a.targetCount > 0 ? a.targetCount : 1;
+      final count = a.trackingType == 'multiple'
+          ? (taskCounts[a.id] ?? 0)
+          : (checkInCounts[a.id] ?? 0);
+      if (count >= target) {
+        completed.add(a.id);
+      }
+    }
+    _completedActivityIds = completed;
   }
 
   void _recomputePlanBuckets() {
@@ -149,6 +210,8 @@ class DayPlannerController extends ChangeNotifier {
   @override
   void dispose() {
     _activitiesSub?.cancel();
+    _checkInsSub?.cancel();
+    _tasksSub?.cancel();
     _planItemsSub?.cancel();
     _dueItemsSub?.cancel();
     super.dispose();

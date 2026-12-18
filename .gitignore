@@ -40,6 +40,7 @@ android/local.properties
 **/android/local.properties
 android/.gradle/
 **/.gradle/
+**/.kotlin/
 **/android/captures/
 /android/app/debug
 /android/app/profile

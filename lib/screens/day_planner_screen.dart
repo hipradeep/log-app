@@ -137,6 +137,7 @@ class _DayPlannerBoard extends StatelessWidget {
                   dueItems: controller.dueItems,
                   activities: controller.todayActivities,
                   placedActivityIds: controller.placedActivityIds,
+                  completedActivityIds: controller.completedActivityIds,
                 ),
               ),
               const HGapSm(),
@@ -150,6 +151,7 @@ class _DayPlannerBoard extends StatelessWidget {
                         title: 'HIGH PRIORITY',
                         accentColor: AppTheme.errorColor,
                         items: controller.highItems,
+                        completedActivityIds: controller.completedActivityIds,
                         onAccept: (data) =>
                             controller.handleDrop(data, DayPlanPriority.high),
                         onDelete: controller.deleteItem,
@@ -162,6 +164,7 @@ class _DayPlannerBoard extends StatelessWidget {
                         title: 'MEDIUM PRIORITY',
                         accentColor: AppTheme.warningColor,
                         items: controller.mediumItems,
+                        completedActivityIds: controller.completedActivityIds,
                         onAccept: (data) =>
                             controller.handleDrop(data, DayPlanPriority.medium),
                         onDelete: controller.deleteItem,
@@ -174,6 +177,7 @@ class _DayPlannerBoard extends StatelessWidget {
                         title: 'LOW PRIORITY',
                         accentColor: AppTheme.primaryColor,
                         items: controller.lowItems,
+                        completedActivityIds: controller.completedActivityIds,
                         onAccept: (data) =>
                             controller.handleDrop(data, DayPlanPriority.low),
                         onDelete: controller.deleteItem,
@@ -230,11 +234,13 @@ class _LeftActivitiesColumn extends StatelessWidget {
   final List<DayPlanItem> dueItems;
   final List<Activity> activities;
   final Set<String> placedActivityIds;
+  final Set<String> completedActivityIds;
 
   const _LeftActivitiesColumn({
     required this.dueItems,
     required this.activities,
     required this.placedActivityIds,
+    required this.completedActivityIds,
   });
 
   @override
@@ -297,6 +303,7 @@ class _LeftActivitiesColumn extends StatelessWidget {
                         key: ValueKey(activity.id),
                         activity: activity,
                         isPlaced: placedActivityIds.contains(activity.id),
+                        isCompleted: completedActivityIds.contains(activity.id),
                       );
                     },
                   ),
@@ -410,11 +417,13 @@ class _DraggableDueTile extends StatelessWidget {
 class _DraggableActivityTile extends StatelessWidget {
   final Activity activity;
   final bool isPlaced;
+  final bool isCompleted;
 
   const _DraggableActivityTile({
     super.key,
     required this.activity,
     required this.isPlaced,
+    required this.isCompleted,
   });
 
   @override
@@ -475,8 +484,11 @@ class _DraggableActivityTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: AppTheme.textPrimaryColor(context)
-                    .withValues(alpha: isPlaced ? 0.65 : 1.0),
+                color: isCompleted
+                    ? AppTheme.textSecondaryColor(context)
+                    : AppTheme.textPrimaryColor(context)
+                        .withValues(alpha: isPlaced ? 0.65 : 1.0),
+                decoration: isCompleted ? TextDecoration.lineThrough : null,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -511,6 +523,7 @@ class _PriorityBucket extends StatelessWidget {
   final String title;
   final Color accentColor;
   final List<DayPlanItem> items;
+  final Set<String> completedActivityIds;
   final ValueChanged<Object> onAccept;
   final Future<void> Function(String id) onDelete;
 
@@ -519,6 +532,7 @@ class _PriorityBucket extends StatelessWidget {
     required this.title,
     required this.accentColor,
     required this.items,
+    required this.completedActivityIds,
     required this.onAccept,
     required this.onDelete,
   });
@@ -596,9 +610,13 @@ class _PriorityBucket extends StatelessWidget {
                         separatorBuilder: (_, __) => const VGapXs(),
                         itemBuilder: (context, index) {
                           final item = items[index];
+                          final isCompleted = item.isCompleted ||
+                              (item.activityId != null &&
+                                  completedActivityIds.contains(item.activityId));
                           return _PlanItemTile(
                             key: ValueKey(item.id),
                             item: item,
+                            isCompleted: isCompleted,
                             onDelete: () => onDelete(item.id),
                           );
                         },
@@ -614,11 +632,13 @@ class _PriorityBucket extends StatelessWidget {
 
 class _PlanItemTile extends StatelessWidget {
   final DayPlanItem item;
+  final bool isCompleted;
   final VoidCallback onDelete;
 
   const _PlanItemTile({
     super.key,
     required this.item,
+    required this.isCompleted,
     required this.onDelete,
   });
 
@@ -628,7 +648,7 @@ class _PlanItemTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: item.isCompleted
+        color: isCompleted
             ? AppTheme.subtleFillColor(context)
             : AppTheme.surface(context).withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(10),
@@ -646,10 +666,10 @@ class _PlanItemTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: item.isCompleted
+                color: isCompleted
                     ? AppTheme.textSecondaryColor(context)
                     : AppTheme.textPrimaryColor(context),
-                decoration: item.isCompleted ? TextDecoration.lineThrough : null,
+                decoration: isCompleted ? TextDecoration.lineThrough : null,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
