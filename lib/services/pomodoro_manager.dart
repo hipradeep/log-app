@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:log/core/core_services.dart';
+import 'notification_service.dart';
+import 'pomodoro_history_service.dart';
 
 final _getIt = GetIt.instance;
 
@@ -27,6 +29,9 @@ class PomodoroManager with WidgetsBindingObserver {
   List<String>? focusedSubTaskIds;
   Task? activeTask;
   DateTime? startTime;
+  String? _historySessionId;
+  DateTime? _historyStartedAt;
+  static const int _minimumSessionSeconds = 120;
 
   Timer? _timer;
   final ValueNotifier<int> secondsNotifier = ValueNotifier<int>(0);
@@ -82,6 +87,7 @@ class PomodoroManager with WidgetsBindingObserver {
       if (secondsRemaining > 0) {
         secondsRemaining--;
         secondsNotifier.value = secondsRemaining;
+        _maybeBeginHistorySession();
       } else {
         t.cancel();
         _handleSessionComplete();
@@ -93,6 +99,67 @@ class PomodoroManager with WidgetsBindingObserver {
     _startTimer();
   }
 
+  void _maybeBeginHistorySession() {
+    if (activity == null || _historySessionId != null) return;
+    final elapsedSeconds = totalSeconds - secondsRemaining;
+    if (elapsedSeconds >= _minimumSessionSeconds) {
+      _beginHistorySession();
+    }
+  }
+
+  void _beginHistorySession() {
+    if (activity == null || _historySessionId != null) return;
+    final started = startTime ?? DateTime.now();
+    final id = '${activity!.id}_${started.millisecondsSinceEpoch}';
+    _historySessionId = id;
+    _historyStartedAt = started;
+    PomodoroHistoryService.recordSession(
+      id: id,
+      activityId: activity!.id,
+      activityName: activity!.name,
+      symbol: activity!.symbolValue ?? '🎯',
+      durationMinutes: totalSeconds ~/ 60,
+      status: 'in_progress',
+      startedAt: started,
+    ).catchError((e) {
+      debugPrint('Failed to start Pomodoro session history: $e');
+    });
+  }
+
+  void _finalizeHistorySession(
+    String status, {
+    required int elapsedSeconds,
+    required int durationMinutes,
+    DateTime? completedAt,
+  }) {
+    final currentActivity = activity;
+    if (_historySessionId != null && elapsedSeconds < _minimumSessionSeconds) {
+      PomodoroHistoryService.deleteSession(_historySessionId!).catchError((e) {
+        debugPrint('Failed to discard short Pomodoro session: $e');
+      });
+    }
+    final id = _historySessionId;
+    final started = _historyStartedAt ?? startTime ?? DateTime.now();
+    _historySessionId = null;
+    _historyStartedAt = null;
+    if (currentActivity == null || elapsedSeconds < _minimumSessionSeconds) {
+      return;
+    }
+    final sessionId = id ?? '${currentActivity.id}_${started.millisecondsSinceEpoch}';
+    PomodoroHistoryService.recordSession(
+      id: sessionId,
+      activityId: currentActivity.id,
+      activityName: currentActivity.name,
+      symbol: currentActivity.symbolValue ?? '🎯',
+      durationMinutes: durationMinutes,
+      status: status,
+      startedAt: started,
+      completedAt: completedAt ?? DateTime.now(),
+    ).catchError((e) {
+      debugPrint('Failed to record Pomodoro session history: $e');
+    });
+  }
+
   void pauseTimer() {
     _timer?.cancel();
     isRunning = false;
@@ -102,6 +169,14 @@ class PomodoroManager with WidgetsBindingObserver {
   }
 
   void resetTimer() {
+    final elapsedSeconds = totalSeconds - secondsRemaining;
+    if (!isCompleted && elapsedSeconds > 0) {
+      _finalizeHistorySession(
+        'cancelled',
+        elapsedSeconds: elapsedSeconds,
+        durationMinutes: (elapsedSeconds / 60).ceil().clamp(1, 9999).toInt(),
+      );
+    }
     _timer?.cancel();
     _cancelBackgroundNotifications();
     secondsRemaining = totalSeconds;
@@ -115,6 +190,14 @@ class PomodoroManager with WidgetsBindingObserver {
   }
 
   void cancelTimer() {
+    final elapsedSeconds = totalSeconds - secondsRemaining;
+    if (!isCompleted && elapsedSeconds > 0) {
+      _finalizeHistorySession(
+        'cancelled',
+        elapsedSeconds: elapsedSeconds,
+        durationMinutes: (elapsedSeconds / 60).ceil().clamp(1, 9999).toInt(),
+      );
+    }
     _timer?.cancel();
     _cancelBackgroundNotifications();
     isRunning = false;
@@ -152,6 +235,14 @@ class PomodoroManager with WidgetsBindingObserver {
     CacheService().clearActivePomodoroSession();
 
     if (activity == null) return;
+
+    // Record the completed focus session in Firestore.
+    _finalizeHistorySession(
+      'completed',
+      elapsedSeconds: totalSeconds,
+      durationMinutes: (totalSeconds / 60).ceil(),
+      completedAt: DateTime.now(),
+    );
 
     // Auto-complete the focused subtask or parent task in Firestore
     if (activity!.hasSubTasks) {
@@ -221,58 +312,29 @@ class PomodoroManager with WidgetsBindingObserver {
   }
 
   void _showBackgroundNotifications() async {
-    if (!isRunning || secondsRemaining <= 0 || activity == null) return;
-
-    final endTimestamp = DateTime.now().millisecondsSinceEpoch + secondsRemaining * 1000;
+    if (activity == null || secondsRemaining <= 0) return;
 
     String startTimeFormatted = '';
     if (startTime != null) {
       startTimeFormatted = ' (${DateFormat.jm().format(startTime!)})';
     }
 
-    final androidDetails = AndroidNotificationDetails(
-      'pomodoro_timer_channel_v3',
-      'Pomodoro Active Timer',
-      channelDescription: 'Real-time countdown for running Pomodoro sessions',
-      importance: Importance.low,
-      priority: Priority.low,
-      ongoing: true,
-      onlyAlertOnce: true,
-      showWhen: true,
-      when: endTimestamp,
-      usesChronometer: true,
-      chronometerCountDown: true,
-      visibility: NotificationVisibility.public,
-      icon: 'ic_timer',
-      playSound: false,
-      enableVibration: false,
-      actions: const <AndroidNotificationAction>[
-        AndroidNotificationAction(
-          'pause_pomodoro',
-          'Pause',
-          icon: DrawableResourceAndroidBitmap('ic_pause'),
-          cancelNotification: false,
-        ),
-        AndroidNotificationAction(
-          'cancel_pomodoro',
-          'Cancel',
-          icon: DrawableResourceAndroidBitmap('ic_cancel'),
-          cancelNotification: true,
-        ),
-      ],
-    );
-
-    final notificationDetails = NotificationDetails(android: androidDetails);
+    final title = '${isRunning ? 'Focusing' : 'Paused'}: ${activity!.name}$startTimeFormatted';
 
     try {
-      final plugin = FlutterLocalNotificationsPlugin();
-      await plugin.show(
-        8888,
-        'Focusing: ${activity!.name}$startTimeFormatted',
-        'Session is running in the background.',
-        notificationDetails,
-        payload: 'open_pomodoro',
-      );
+      if (isRunning) {
+        await NotificationService.showSessionTimerNotification(
+          title: title,
+          subtitle: 'Session is running in the background.',
+          remainingSeconds: secondsRemaining,
+        );
+      } else {
+        await NotificationService.showSessionPausedNotification(
+          title: title,
+          subtitle: 'Session is paused.',
+          remainingSeconds: secondsRemaining,
+        );
+      }
     } catch (e) {
       debugPrint('Error showing background notifications: $e');
     }
@@ -280,6 +342,7 @@ class PomodoroManager with WidgetsBindingObserver {
 
   void _cancelBackgroundNotifications() async {
     try {
+      await NotificationService.dismissSessionTimerNotification();
       final plugin = FlutterLocalNotificationsPlugin();
       await plugin.cancel(8888);
       await plugin.cancel(8889);

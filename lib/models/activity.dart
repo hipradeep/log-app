@@ -24,21 +24,28 @@ class Activity {
   final String? category;
   final String? symbolType;
   final String? symbolValue;
-  final bool? _skippable;
   final double weight;
   final int points;
 
   // Pomodoro focus duration (in minutes, default 25)
   final int focusDuration;
 
+  // Default duration (in minutes) used when logging hours for this activity
+  final int? defaultDurationMinutes;
+
   // Whether Pomodoro focus mode is enabled for this activity
   final bool isPomodoroFocusEnabled;
+
+  // Timestamp when the activity was paused (null if active)
+  final DateTime? pausedAt;
+
+  // Optional scheduled date to automatically resume a paused activity
+  final DateTime? resumeAt;
 
   /// Whether this activity type supports sub-tasks.
   /// Derived from trackingType: multiple has sub-tasks, single does not.
   bool get hasSubTasks => trackingType == 'multiple';
 
-  bool get skippable => _skippable ?? false;
 
   Activity({
     required this.id,
@@ -57,12 +64,14 @@ class Activity {
     this.category,
     this.symbolType,
     this.symbolValue,
-    bool? skippable = false,
     this.weight = 1.0,
     this.points = 10,
     this.focusDuration = 25,
+    this.defaultDurationMinutes,
     this.isPomodoroFocusEnabled = false,
-  }) : _skippable = skippable;
+    this.pausedAt,
+    this.resumeAt,
+  });
 
   // Convert to Firestore Map
   Map<String, dynamic> toFirestore() {
@@ -82,11 +91,13 @@ class Activity {
       'category': category,
       'symbolType': symbolType,
       'symbolValue': symbolValue,
-      'skippable': skippable,
       'weight': weight,
       'points': points,
       'focusDuration': focusDuration,
+      'defaultDurationMinutes': defaultDurationMinutes,
       'isPomodoroFocusEnabled': isPomodoroFocusEnabled,
+      'pausedAt': pausedAt != null ? Timestamp.fromDate(pausedAt!) : null,
+      'resumeAt': resumeAt != null ? Timestamp.fromDate(resumeAt!) : null,
     };
   }
 
@@ -136,11 +147,13 @@ class Activity {
       category: data['category'] as String?,
       symbolType: data['symbolType'] as String?,
       symbolValue: data['symbolValue'] as String?,
-      skippable: data['skippable'] as bool? ?? false,
       weight: (data['weight'] as num?)?.toDouble() ?? 1.0,
       points: (data['points'] as num?)?.toInt() ?? 10,
       focusDuration: (data['focusDuration'] as num?)?.toInt() ?? 25,
+      defaultDurationMinutes: (data['defaultDurationMinutes'] as num?)?.toInt(),
       isPomodoroFocusEnabled: data['isPomodoroFocusEnabled'] as bool? ?? false,
+      pausedAt: (data['pausedAt'] as Timestamp?)?.toDate(),
+      resumeAt: (data['resumeAt'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -162,11 +175,13 @@ class Activity {
     String? category,
     String? symbolType,
     String? symbolValue,
-    bool? skippable,
     double? weight,
     int? points,
     int? focusDuration,
+    int? defaultDurationMinutes,
     bool? isPomodoroFocusEnabled,
+    DateTime? pausedAt,
+    DateTime? resumeAt,
   }) {
     return Activity(
       id: id ?? this.id,
@@ -185,11 +200,13 @@ class Activity {
       category: category ?? this.category,
       symbolType: symbolType ?? this.symbolType,
       symbolValue: symbolValue ?? this.symbolValue,
-      skippable: skippable ?? this.skippable,
       weight: weight ?? this.weight,
       points: points ?? this.points,
       focusDuration: focusDuration ?? this.focusDuration,
+      defaultDurationMinutes: defaultDurationMinutes ?? this.defaultDurationMinutes,
       isPomodoroFocusEnabled: isPomodoroFocusEnabled ?? this.isPomodoroFocusEnabled,
+      pausedAt: pausedAt ?? this.pausedAt,
+      resumeAt: resumeAt ?? this.resumeAt,
     );
   }
 
@@ -211,11 +228,13 @@ class Activity {
       'category': category,
       'symbolType': symbolType,
       'symbolValue': symbolValue,
-      'skippable': skippable,
       'weight': weight,
       'points': points,
       'focusDuration': focusDuration,
+      'defaultDurationMinutes': defaultDurationMinutes,
       'isPomodoroFocusEnabled': isPomodoroFocusEnabled,
+      'pausedAt': pausedAt?.toIso8601String(),
+      'resumeAt': resumeAt?.toIso8601String(),
     };
   }
 
@@ -239,11 +258,13 @@ class Activity {
       category: json['category'] as String?,
       symbolType: json['symbolType'] as String?,
       symbolValue: json['symbolValue'] as String?,
-      skippable: json['skippable'] as bool? ?? false,
       weight: (json['weight'] as num?)?.toDouble() ?? 1.0,
       points: (json['points'] as num?)?.toInt() ?? 10,
       focusDuration: (json['focusDuration'] as num?)?.toInt() ?? 25,
+      defaultDurationMinutes: (json['defaultDurationMinutes'] as num?)?.toInt(),
       isPomodoroFocusEnabled: json['isPomodoroFocusEnabled'] as bool? ?? false,
+      pausedAt: json['pausedAt'] != null ? DateTime.parse(json['pausedAt'] as String) : null,
+      resumeAt: json['resumeAt'] != null ? DateTime.parse(json['resumeAt'] as String) : null,
     );
   }
 }

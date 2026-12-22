@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -27,6 +29,14 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  /// Native ongoing-timer notification (custom RemoteViews + chronometer).
+  static const MethodChannel _timerNativeChannel =
+      MethodChannel('com.pradeepapp.log/timer_notification');
+
+  /// Native activity reminder scheduler (custom notification layout).
+  static const MethodChannel _activityReminderChannel =
+      MethodChannel('com.pradeepapp.log/activity_reminder');
+
   static AndroidFlutterLocalNotificationsPlugin? _androidImplementation;
 
   // Cached DateFormats and RegExp for timezone/time parsing optimizations
@@ -43,6 +53,9 @@ class NotificationService {
     priority: Priority.max,
     playSound: true,
     enableVibration: true,
+    color: Color(0xFF8B5CF6),
+    category: AndroidNotificationCategory.reminder,
+    visibility: NotificationVisibility.public,
     actions: <AndroidNotificationAction>[
       AndroidNotificationAction(
         'dismiss',
@@ -62,10 +75,6 @@ class NotificationService {
     ],
   );
 
-  static const NotificationDetails _notificationDetails = NotificationDetails(
-    android: _androidDetails,
-  );
-
   static const AndroidNotificationDetails _simpleAndroidDetails = AndroidNotificationDetails(
     'reminder_channel_v3_simple',
     'Alerts',
@@ -79,6 +88,28 @@ class NotificationService {
   static const NotificationDetails _simpleNotificationDetails = NotificationDetails(
     android: _simpleAndroidDetails,
   );
+
+  /// Reminder style that mirrors the custom ongoing-notification look as far
+  /// as flutter_local_notifications allows (brand color, big text, public
+  /// visibility). Used for activity/subtask and other scheduled reminders.
+  static NotificationDetails _activityReminderDetails(String title, String body) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'reminder_channel_v3',
+        'Reminders',
+        channelDescription: 'Notifications for reminders and tasks',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        enableVibration: true,
+        color: const Color(0xFF8B5CF6),
+        category: AndroidNotificationCategory.reminder,
+        visibility: NotificationVisibility.public,
+        styleInformation: BigTextStyleInformation(body, contentTitle: title),
+        actions: _androidDetails.actions,
+      ),
+    );
+  }
 
   /// Initialize the notification service
   static Future<void> init() async {
@@ -100,6 +131,8 @@ class NotificationService {
         onDidReceiveNotificationResponse: _handleNotificationResponse,
         onDidReceiveBackgroundNotificationResponse: onNotificationActionCallback,
       );
+
+      _timerNativeChannel.setMethodCallHandler(_handleNativeTimerAction);
     } catch (e, s) {
       debugPrint('NotificationService init error: $e\n$s');
     }
@@ -328,7 +361,7 @@ class NotificationService {
         title,
         body,
         scheduledDate,
-        _notificationDetails,
+        _activityReminderDetails(title, body),
         androidScheduleMode: scheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -377,7 +410,7 @@ class NotificationService {
         title,
         body,
         scheduledDate,
-        _notificationDetails,
+        _activityReminderDetails(title, body),
         androidScheduleMode: scheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -404,7 +437,22 @@ class NotificationService {
         id,
         title,
         body,
-        _notificationDetails,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'reminder_channel_v3',
+            'Reminders',
+            channelDescription: 'Notifications for reminders and tasks',
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            enableVibration: true,
+            color: const Color(0xFF8B5CF6),
+            category: AndroidNotificationCategory.reminder,
+            visibility: NotificationVisibility.public,
+            styleInformation: BigTextStyleInformation(body, contentTitle: title),
+            actions: _androidDetails.actions,
+          ),
+        ),
         payload: '$title|$body',
       );
     } catch (e, s) {
@@ -448,7 +496,7 @@ class NotificationService {
     }
   }
 
-  static Future<void> _handlePauseAction() async {
+  static Future<void> _handlePauseAction({bool showFallbackNotification = true}) async {
     final cache = CacheService();
     final activeSession = await cache.getActivePomodoroSession();
     if (activeSession == null) return;
@@ -509,16 +557,18 @@ class NotificationService {
     final minutes = (secondsRemaining ~/ 60).toString().padLeft(2, '0');
     final seconds = (secondsRemaining % 60).toString().padLeft(2, '0');
 
-    await _notificationsPlugin.show(
-      8888,
-      'Paused: $activityName$startTimeFormatted',
-      '$minutes:$seconds remaining',
-      notificationDetails,
-      payload: 'open_pomodoro',
-    );
+    if (showFallbackNotification) {
+      await _notificationsPlugin.show(
+        8888,
+        'Paused: $activityName$startTimeFormatted',
+        '$minutes:$seconds remaining',
+        notificationDetails,
+        payload: 'open_pomodoro',
+      );
+    }
   }
 
-  static Future<void> _handleResumeAction() async {
+  static Future<void> _handleResumeAction({bool showFallbackNotification = true}) async {
     final cache = CacheService();
     final activeSession = await cache.getActivePomodoroSession();
     if (activeSession == null) return;
@@ -582,13 +632,126 @@ class NotificationService {
 
     final notificationDetails = NotificationDetails(android: androidDetails);
 
-    await _notificationsPlugin.show(
-      8888,
-      'Focusing: $activityName$startTimeFormatted',
-      'Session is running in the background.',
-      notificationDetails,
-      payload: 'open_pomodoro',
-    );
+    if (showFallbackNotification) {
+      await _notificationsPlugin.show(
+        8888,
+        'Focusing: $activityName$startTimeFormatted',
+        'Session is running in the background.',
+        notificationDetails,
+        payload: 'open_pomodoro',
+      );
+    }
+  }
+
+  /// Handles pause/resume/stop coming from the native timer notification.
+  static Future<void> _handleNativeTimerAction(MethodCall call) async {
+    if (call.method != 'onTimerAction') return;
+    final args = call.arguments is Map
+        ? Map<String, dynamic>.from(call.arguments as Map)
+        : <String, dynamic>{};
+    final action = args['action'] as String?;
+    debugPrint('Native timer action: $action');
+    switch (action) {
+      case 'pause_session':
+        await _handlePauseAction(showFallbackNotification: false);
+        break;
+      case 'resume_session':
+        await _handleResumeAction(showFallbackNotification: false);
+        break;
+      case 'stop_session':
+        await _handleCancelAction();
+        break;
+    }
+  }
+
+  /// Shows the native ongoing countdown notification (custom style).
+  static Future<void> showSessionTimerNotification({
+    required String title,
+    required String subtitle,
+    required int remainingSeconds,
+  }) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _timerNativeChannel.invokeMethod('showNotification', {
+        'title': title,
+        'subtitle': subtitle,
+        'remainingSeconds': remainingSeconds,
+        'isRunning': true,
+      });
+    } catch (e) {
+      debugPrint('showSessionTimerNotification error: $e');
+    }
+  }
+
+  /// Shows the native paused timer notification (static remaining time).
+  static Future<void> showSessionPausedNotification({
+    required String title,
+    required String subtitle,
+    required int remainingSeconds,
+  }) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _timerNativeChannel.invokeMethod('showNotification', {
+        'title': title,
+        'subtitle': subtitle,
+        'remainingSeconds': remainingSeconds,
+        'isRunning': false,
+      });
+    } catch (e) {
+      debugPrint('showSessionPausedNotification error: $e');
+    }
+  }
+
+  /// Dismisses the native timer notification.
+  static Future<void> dismissSessionTimerNotification() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _timerNativeChannel.invokeMethod('dismissNotification');
+    } catch (e) {
+      debugPrint('dismissSessionTimerNotification error: $e');
+    }
+  }
+
+  /// Replaces all native activity reminders with [schedules].
+  /// Each entry: {id, title, subtitle, triggerAt (ms), repeatDaily, timeLabel}.
+  static Future<void> syncActivityReminders(List<Map<String, dynamic>> schedules) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _activityReminderChannel.invokeMethod('setSchedules', {'schedules': schedules});
+    } catch (e) {
+      debugPrint('syncActivityReminders error: $e');
+    }
+  }
+
+  /// Cancels every native activity reminder.
+  static Future<void> cancelActivityReminders() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _activityReminderChannel.invokeMethod('cancelAll');
+    } catch (e) {
+      debugPrint('cancelActivityReminders error: $e');
+    }
+  }
+
+  /// Activity id from the reminder notification that launched the app, if any.
+  static Future<String?> getInitialActivityReminderId() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _activityReminderChannel.invokeMethod<String>('getInitialActivityReminderId');
+    } catch (e) {
+      debugPrint('getInitialActivityReminderId error: $e');
+      return null;
+    }
+  }
+
+  /// Registers a handler for reminder taps while the app is already running.
+  static void setActivityReminderTapHandler(void Function(String activityId) onTap) {
+    if (!Platform.isAndroid) return;
+    _activityReminderChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onActivityReminderTap' && call.arguments is String) {
+        onTap(call.arguments as String);
+      }
+    });
   }
 
   static Future<void> _handleCancelAction() async {

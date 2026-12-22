@@ -8,6 +8,15 @@ class CheckIn {
   final String? subTaskName;
   final bool? _skipped;
 
+  /// Day bucket (`yyyy-MM-dd`) used to scope writes/deletes to a single day.
+  final String dateKey;
+
+  /// Snapshot values captured at log time so history does not change when the
+  /// parent activity is later edited.
+  final double? pointsAwarded;
+  final String? activityName;
+  final String? symbol;
+
   CheckIn({
     required this.id,
     required this.activityId,
@@ -15,9 +24,21 @@ class CheckIn {
     required this.checked,
     this.subTaskName,
     bool? skipped = false,
-  }) : _skipped = skipped;
+    String? dateKey,
+    this.pointsAwarded,
+    this.activityName,
+    this.symbol,
+  })  : _skipped = skipped,
+        dateKey = dateKey ?? formatDateKey(timestamp);
 
   bool get skipped => _skipped ?? false;
+
+  static String formatDateKey(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
 
   // Convert to Firestore Map
   Map<String, dynamic> toFirestore() {
@@ -26,9 +47,19 @@ class CheckIn {
       'timestamp': Timestamp.fromDate(timestamp),
       'checked': checked,
       'skipped': skipped,
+      'dateKey': dateKey,
     };
     if (subTaskName != null) {
       data['subTaskName'] = subTaskName;
+    }
+    if (pointsAwarded != null) {
+      data['pointsAwarded'] = pointsAwarded;
+    }
+    if (activityName != null) {
+      data['activityName'] = activityName;
+    }
+    if (symbol != null) {
+      data['symbol'] = symbol;
     }
     return data;
   }
@@ -49,6 +80,10 @@ class CheckIn {
       checked: data['checked'] as bool? ?? false,
       subTaskName: data['subTaskName'] as String?,
       skipped: data['skipped'] as bool? ?? false,
+      dateKey: data['dateKey'] as String? ?? formatDateKey(dateTime),
+      pointsAwarded: (data['pointsAwarded'] as num?)?.toDouble(),
+      activityName: data['activityName'] as String?,
+      symbol: data['symbol'] as String?,
     );
   }
 
@@ -59,6 +94,10 @@ class CheckIn {
     bool? checked,
     String? subTaskName,
     bool? skipped,
+    String? dateKey,
+    double? pointsAwarded,
+    String? activityName,
+    String? symbol,
   }) {
     return CheckIn(
       id: id ?? this.id,
@@ -67,6 +106,10 @@ class CheckIn {
       checked: checked ?? this.checked,
       subTaskName: subTaskName ?? this.subTaskName,
       skipped: skipped ?? this.skipped,
+      dateKey: dateKey ?? this.dateKey,
+      pointsAwarded: pointsAwarded ?? this.pointsAwarded,
+      activityName: activityName ?? this.activityName,
+      symbol: symbol ?? this.symbol,
     );
   }
 }

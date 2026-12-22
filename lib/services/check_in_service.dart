@@ -83,7 +83,12 @@ class CheckInService {
   }
 
   Future<void> createCheckIn(String activityId, DateTime timestamp, bool checked, {bool skipped = false, String? subTaskName}) async {
-    if (checked) {
+    if (checked && !skipped) {
+      final now = DateTime.now();
+      final isTargetToday = timestamp.year == now.year &&
+          timestamp.month == now.month &&
+          timestamp.day == now.day;
+
       try {
         final query = await _checkinsCollection
             .where('activityId', isEqualTo: activityId)
@@ -91,15 +96,21 @@ class CheckInService {
         for (var doc in query.docs) {
           final data = doc.data() as Map<String, dynamic>? ?? {};
           final Timestamp? firestoreTimestamp = data['timestamp'] as Timestamp?;
-          if (firestoreTimestamp != null) {
-            final dateTime = firestoreTimestamp.toDate();
-            final isToday = dateTime.year == timestamp.year &&
-                dateTime.month == timestamp.month &&
-                dateTime.day == timestamp.day;
-            final isSkippedDoc = data['skipped'] as bool? ?? false;
-            if (isToday && isSkippedDoc) {
-              await doc.reference.delete();
-            }
+          if (firestoreTimestamp == null) continue;
+          final dateTime = firestoreTimestamp.toDate();
+          final isTargetDay = dateTime.year == timestamp.year &&
+              dateTime.month == timestamp.month &&
+              dateTime.day == timestamp.day;
+          final isSkippedDoc = data['skipped'] as bool? ?? false;
+          if (!isTargetDay || !isSkippedDoc) continue;
+
+          if (isTargetToday) {
+            // Undo is only allowed for the current day.
+            await doc.reference.delete();
+          } else {
+            // Past skipped days are locked: no check-in allowed.
+            debugPrint("Check-in blocked: $activityId was skipped for this day.");
+            return;
           }
         }
       } catch (e) {
@@ -115,13 +126,13 @@ class CheckInService {
       skipped: skipped,
       subTaskName: subTaskName,
     );
-    await _checkinsCollection.add(newCheckIn.toFirestore());
+    final docRef = await _checkinsCollection.add(newCheckIn.toFirestore());
     if (checked && !skipped) {
-      unawaited(_awardXPAndCoins(activityId));
+      unawaited(_awardXPAndCoins(activityId, checkInRef: docRef));
     }
   }
 
-  Future<void> _awardXPAndCoins(String activityId, {double scale = 1.0}) async {
+  Future<void> _awardXPAndCoins(String activityId, {double scale = 1.0, DocumentReference? checkInRef}) async {
     try {
       final doc = await FirebaseFirestore.instance.collection('activities').doc(activityId).get();
       if (doc.exists) {
@@ -158,6 +169,18 @@ class CheckInService {
           }
         });
         debugPrint("Awarded $coins coins and $xp XP (scale: $scale) to profile.");
+
+        if (checkInRef != null) {
+          try {
+            await checkInRef.update({
+              'pointsAwarded': xp.toDouble(),
+              'activityName': data['name'] as String? ?? '',
+              'symbol': data['symbolValue'] as String?,
+            });
+          } catch (e) {
+            debugPrint("Error snapshotting check-in values: $e");
+          }
+        }
       }
     } catch (e) {
       debugPrint("Error awarding XP and coins: $e");

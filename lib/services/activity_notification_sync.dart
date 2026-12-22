@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:intl/intl.dart';
 import '../models/activity.dart';
 import '../models/check_in.dart';
 import 'activity_service.dart';
@@ -157,10 +159,12 @@ class ActivityNotificationSync {
           targetNotifications[uniqueId] = _TargetNotification(
             uniqueId: uniqueId,
             title: activity.name,
-            body: 'Time for your activity: ${activity.name}',
+            body: '',
             timeString: finalTimeString,
             dateTime: finalDateTime,
             forceTomorrow: isCompleted,
+            activityId: activity.id,
+            symbol: activity.symbolValue ?? '',
           );
         }
       }
@@ -190,6 +194,8 @@ class ActivityNotificationSync {
               timeString: finalTimeString,
               dateTime: finalDateTime,
               forceTomorrow: isCompleted,
+              activityId: activity.id,
+              symbol: activity.symbolValue ?? '',
             );
           }
         }
@@ -209,26 +215,68 @@ class ActivityNotificationSync {
     }
 
     // 5. Schedule/reschedule target notifications
+    final bool useNative = Platform.isAndroid;
+    final List<Map<String, dynamic>> nativeSchedules = [];
+
     for (final target in targetNotifications.values) {
-      final int hashId = target.uniqueId.hashCode.toSigned(31);
+      final int hashId = target.uniqueId.hashCode.toSigned(31) & 0x7FFFFFFF;
       if (target.dateTime != null) {
-        // One-shot scheduling
-        await NotificationService.scheduleOneShotNotification(
-          id: hashId,
-          title: target.title,
-          body: target.body,
-          dateTime: target.dateTime!,
-        );
+        if (useNative) {
+          nativeSchedules.add({
+            'id': hashId,
+            'title': target.title,
+            'subtitle': target.body,
+            'triggerAt': target.dateTime!.millisecondsSinceEpoch,
+            'repeatDaily': false,
+            'timeLabel': DateFormat.jm().format(target.dateTime!),
+            'activityId': target.activityId,
+            'symbol': target.symbol,
+          });
+        } else {
+          await NotificationService.scheduleOneShotNotification(
+            id: hashId,
+            title: target.title,
+            body: target.body,
+            dateTime: target.dateTime!,
+          );
+        }
       } else {
-        // Daily recurring scheduling
-        await NotificationService.scheduleDailyNotification(
-          id: hashId,
-          title: target.title,
-          body: target.body,
-          timeString: target.timeString!,
-          forceTomorrow: target.forceTomorrow,
-        );
+        if (useNative) {
+          final parsed = NotificationService.parseTimeString(target.timeString!);
+          final now = DateTime.now();
+          var triggerAt = DateTime(now.year, now.month, now.day, parsed.hour, parsed.minute);
+          if (target.forceTomorrow || !triggerAt.isAfter(now)) {
+            triggerAt = triggerAt.add(const Duration(days: 1));
+          }
+          nativeSchedules.add({
+            'id': hashId,
+            'title': target.title,
+            'subtitle': target.body,
+            'triggerAt': triggerAt.millisecondsSinceEpoch,
+            'repeatDaily': true,
+            'timeLabel': DateFormat.jm().format(triggerAt),
+            'activityId': target.activityId,
+            'symbol': target.symbol,
+          });
+        } else {
+          await NotificationService.scheduleDailyNotification(
+            id: hashId,
+            title: target.title,
+            body: target.body,
+            timeString: target.timeString!,
+            forceTomorrow: target.forceTomorrow,
+          );
+        }
       }
+    }
+
+    if (useNative) {
+      // Cancel legacy flutter_local_notifications alarms once so reminders
+      // are not delivered twice after switching to the native scheduler.
+      for (final oldId in previouslyScheduledSet) {
+        await NotificationService.cancelNotification(oldId.hashCode.toSigned(31));
+      }
+      await NotificationService.syncActivityReminders(nativeSchedules);
     }
 
     // 6. Save current target notification IDs to cache
@@ -273,6 +321,8 @@ class _TargetNotification {
   final String? timeString;
   final DateTime? dateTime;
   final bool forceTomorrow;
+  final String activityId;
+  final String symbol;
 
   _TargetNotification({
     required this.uniqueId,
@@ -281,5 +331,7 @@ class _TargetNotification {
     this.timeString,
     this.dateTime,
     required this.forceTomorrow,
+    required this.activityId,
+    this.symbol = '',
   });
 }

@@ -141,7 +141,9 @@ class FullScreenPage extends StatelessWidget {
                   GestureDetector(
                     onTap: onBackPress ?? () => Navigator.pop(context),
                     child: Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: AppTheme.borderColor(context),
                         shape: BoxShape.circle,
@@ -149,7 +151,7 @@ class FullScreenPage extends StatelessWidget {
                       child: Icon(
                         Icons.arrow_back_ios_new_rounded,
                         color: Theme.of(context).iconTheme.color,
-                        size: 16,
+                        size: 17,
                       ),
                     ),
                   )

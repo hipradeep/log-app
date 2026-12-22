@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
 import 'package:get_it/get_it.dart';
+import '../services/pomodoro_history_service.dart';
 import 'pomodoro_timer_screen.dart';
 
 class PomodoroReadyScreen extends StatefulWidget {
@@ -23,7 +24,6 @@ class PomodoroReadyScreen extends StatefulWidget {
 
 class _PomodoroReadyScreenState extends State<PomodoroReadyScreen> {
   late final ValueNotifier<bool> _trackSessionNotifier;
-  late final ValueNotifier<bool> _followUpNextNotifier;
   late final ValueNotifier<bool> _allowPauseNotifier;
   late final ValueNotifier<bool> _isRestrictModeNotifier;
   late final ValueNotifier<bool> _allowResetNotifier;
@@ -37,18 +37,39 @@ class _PomodoroReadyScreenState extends State<PomodoroReadyScreen> {
   void initState() {
     super.initState();
     _trackSessionNotifier = ValueNotifier<bool>(true);
-    _followUpNextNotifier = ValueNotifier<bool>(true);
     _allowPauseNotifier = ValueNotifier<bool>(true);
     _isRestrictModeNotifier = ValueNotifier<bool>(true);
     _allowResetNotifier = ValueNotifier<bool>(true);
+    _trackSessionNotifier.addListener(_savePreferences);
+    _allowPauseNotifier.addListener(_savePreferences);
+    _isRestrictModeNotifier.addListener(_savePreferences);
+    _allowResetNotifier.addListener(_savePreferences);
     _loadTaskDetails();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final preferences = await CacheService().getPomodoroReadyPreferences();
+    if (!mounted || preferences.isEmpty) return;
+    _trackSessionNotifier.value = preferences['trackSession'] ?? true;
+    _allowPauseNotifier.value = preferences['allowPause'] ?? true;
+    _isRestrictModeNotifier.value = preferences['isRestrictMode'] ?? true;
+    _allowResetNotifier.value = preferences['allowReset'] ?? true;
+  }
+
+  void _savePreferences() {
+    CacheService().savePomodoroReadyPreferences({
+      'trackSession': _trackSessionNotifier.value,
+      'allowPause': _allowPauseNotifier.value,
+      'isRestrictMode': _isRestrictModeNotifier.value,
+      'allowReset': _allowResetNotifier.value,
+    });
   }
 
   @override
   void dispose() {
     _tasksSubscription?.cancel();
     _trackSessionNotifier.dispose();
-    _followUpNextNotifier.dispose();
     _allowPauseNotifier.dispose();
     _isRestrictModeNotifier.dispose();
     _allowResetNotifier.dispose();
@@ -214,7 +235,7 @@ class _PomodoroReadyScreenState extends State<PomodoroReadyScreen> {
           remainingQueue: widget.remainingQueue,
           initialDurationMinutes: durationMinutes,
           trackSession: _trackSessionNotifier.value,
-          followUpNext: _followUpNextNotifier.value,
+          followUpNext: true,
           allowPause: _allowPauseNotifier.value,
           focusedSubTaskIds: _selectedSubTaskIds.toList(),
           initialTask: _activeTask,
@@ -245,6 +266,9 @@ class _PomodoroReadyScreenState extends State<PomodoroReadyScreen> {
                     children: [
                       const VGapSm(),
                       _ReadyHeaderWidget(activity: widget.activity),
+                      const VGapSm(),
+                      const _WeeklyStreakCard(),
+                      const VGapXs(),
                       _ReadySubTaskList(
                         isLoading: _isLoading,
                         hasSubTasks: widget.activity.hasSubTasks,
@@ -264,9 +288,7 @@ class _PomodoroReadyScreenState extends State<PomodoroReadyScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _CountdownPreferences(
-                        hasQueue: widget.remainingQueue.isNotEmpty,
                         trackSessionNotifier: _trackSessionNotifier,
-                        followUpNextNotifier: _followUpNextNotifier,
                         allowPauseNotifier: _allowPauseNotifier,
                         isRestrictModeNotifier: _isRestrictModeNotifier,
                         allowResetNotifier: _allowResetNotifier,
@@ -329,17 +351,13 @@ class _CountdownHeader extends StatelessWidget {
 }
 
 class _CountdownPreferences extends StatelessWidget {
-  final bool hasQueue;
   final ValueNotifier<bool> trackSessionNotifier;
-  final ValueNotifier<bool> followUpNextNotifier;
   final ValueNotifier<bool> allowPauseNotifier;
   final ValueNotifier<bool> isRestrictModeNotifier;
   final ValueNotifier<bool> allowResetNotifier;
 
   const _CountdownPreferences({
-    required this.hasQueue,
     required this.trackSessionNotifier,
-    required this.followUpNextNotifier,
     required this.allowPauseNotifier,
     required this.isRestrictModeNotifier,
     required this.allowResetNotifier,
@@ -347,10 +365,6 @@ class _CountdownPreferences extends StatelessWidget {
 
   void _handleTrackChanged(bool? value) {
     trackSessionNotifier.value = value ?? false;
-  }
-
-  void _handleFollowUpChanged(bool? value) {
-    followUpNextNotifier.value = value ?? false;
   }
 
   void _handleAllowPauseChanged(bool? value) {
@@ -367,12 +381,6 @@ class _CountdownPreferences extends StatelessWidget {
 
   void _handleTrackTextTapped() {
     trackSessionNotifier.value = !trackSessionNotifier.value;
-  }
-
-  void _handleFollowUpTextTapped() {
-    if (hasQueue) {
-      followUpNextNotifier.value = !followUpNextNotifier.value;
-    }
   }
 
   void _handleAllowPauseTextTapped() {
@@ -427,44 +435,6 @@ class _CountdownPreferences extends StatelessWidget {
                 ],
               );
             },
-          ),
-          const VGapXs(),
-          Opacity(
-            opacity: hasQueue ? 1.0 : 0.5,
-            child: ValueListenableBuilder<bool>(
-              valueListenable: followUpNextNotifier,
-              builder: (context, followUpNext, _) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Checkbox(
-                      value: followUpNext,
-                      onChanged: hasQueue ? _handleFollowUpChanged : null,
-                      activeColor: AppTheme.primaryColor,
-                      checkColor: AppTheme.isDarkMode(context) ? Colors.black : Colors.white,
-                      side: BorderSide(color: AppTheme.textSecondaryColor(context), width: 1.5),
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const HGapSm(),
-                    GestureDetector(
-                      onTap: _handleFollowUpTextTapped,
-                      child: Text(
-                        'Follow up next',
-                        style: TextStyle(
-                          color: AppTheme.textPrimaryColor(context),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
           ),
           const VGapXs(),
           ValueListenableBuilder<bool>(
@@ -686,6 +656,151 @@ class _CountdownSubTaskPlaceholderItem extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _WeeklyStreakCard extends StatelessWidget {
+  const _WeeklyStreakCard();
+
+  static const List<String> _weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<PomodoroSessionRecord>>(
+      stream: PomodoroHistoryService.watchSessions(limit: 100),
+      builder: (context, snapshot) {
+        final sessions = snapshot.data ?? const <PomodoroSessionRecord>[];
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+
+        const minimumDailyMinutes = 5;
+        final minutesByDay = <DateTime, int>{};
+        for (final session in sessions) {
+          if (session.status != 'completed') continue;
+          final timestamp = session.completedAt ?? session.startedAt;
+          if (timestamp == null) continue;
+          final day = DateTime(timestamp.year, timestamp.month, timestamp.day);
+          minutesByDay[day] =
+              (minutesByDay[day] ?? 0) + session.durationMinutes;
+        }
+        final completedDays = minutesByDay.entries
+            .where((entry) => entry.value >= minimumDailyMinutes)
+            .map((entry) => entry.key)
+            .toSet();
+
+        final days = List<DateTime>.generate(
+          7,
+          (index) => today.subtract(Duration(days: 6 - index)),
+        );
+
+        var streak = 0;
+        var cursor = completedDays.contains(today)
+            ? today
+            : today.subtract(const Duration(days: 1));
+        while (completedDays.contains(cursor)) {
+          streak++;
+          cursor = cursor.subtract(const Duration(days: 1));
+        }
+
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(context).withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AppTheme.borderColor(context).withValues(alpha: 0.6),
+              width: 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 16,
+                    color: AppTheme.successColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'FOCUS STREAK',
+                    style: AppTheme.bodySmall.copyWith(
+                      color: AppTheme.textSecondaryColor(context),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    streak > 0
+                        ? '$streak day${streak == 1 ? '' : 's'}'
+                        : 'No streak',
+                    style: AppTheme.bodySmall.copyWith(
+                      color: streak > 0
+                          ? AppTheme.successColor
+                          : AppTheme.textSecondaryColor(context),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+              const VGapSm(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: days.map((day) {
+                  final isToday = day == today;
+                  final isCompleted = completedDays.contains(day);
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _weekdayLabels[day.weekday - 1],
+                        style: AppTheme.bodySmall.copyWith(
+                          color: isToday
+                              ? AppTheme.primaryAccentColor(context)
+                              : AppTheme.textSecondaryColor(context),
+                          fontWeight: isToday ? FontWeight.bold : FontWeight.w600,
+                          fontSize: 10,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: isCompleted
+                              ? AppTheme.successColor.withValues(alpha: 0.18)
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isCompleted
+                                ? AppTheme.successColor
+                                : isToday
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.borderColor(context).withValues(alpha: 0.8),
+                            width: isToday ? 1.5 : 1,
+                          ),
+                        ),
+                        child: isCompleted
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 16,
+                                color: AppTheme.successColor,
+                              )
+                            : null,
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

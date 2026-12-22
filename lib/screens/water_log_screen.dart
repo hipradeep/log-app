@@ -3,9 +3,12 @@ import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/app_provider.dart';
+import '../widgets/app_bar_icon_button.dart';
 import '../widgets/full_screen_page.dart';
 import '../controllers/water_log_controller.dart';
-import '../services/notification_service.dart';
+import 'activity_streak_history_screen.dart';
+import 'water_history_months_screen.dart';
+import 'water_reminders_screen.dart';
 
 class WaterLogScreen extends StatefulWidget {
   const WaterLogScreen({super.key});
@@ -15,7 +18,6 @@ class WaterLogScreen extends StatefulWidget {
 }
 
 class _WaterLogScreenState extends State<WaterLogScreen> {
-  int _selectedTab = 0;
   late final WaterLogController _controller;
 
   @override
@@ -40,9 +42,23 @@ class _WaterLogScreenState extends State<WaterLogScreen> {
           return FullScreenPage(
             title: 'Water Log',
             showBackButton: true,
+            actions: [
+              AppBarIconButton(
+                icon: Icons.notifications_outlined,
+                tooltip: 'Reminders',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => WaterRemindersScreen(
+                        controller: _controller,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
             children: [
-              _buildCircularTabs(context),
-              const VGapMd(),
               if (_controller.isLoading)
                 const Center(
                   child: Padding(
@@ -51,87 +67,11 @@ class _WaterLogScreenState extends State<WaterLogScreen> {
                   ),
                 )
               else
-                _buildActiveTab(context),
+                const _WaterIntakeTab(),
             ],
           );
         },
       ),
-    );
-  }
-
-  Widget _buildCircularTabs(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: [
-        _buildTabButton(0, Icons.local_drink_rounded, 'Intake'),
-        const HGapMd(),
-        _buildTabButton(1, Icons.history_rounded, 'History'),
-        const HGapMd(),
-        _buildTabButton(2, Icons.notifications_rounded, 'Reminders'),
-      ],
-    );
-  }
-
-  Widget _buildTabButton(int index, IconData icon, String label) {
-    final isActive = _selectedTab == index;
-    final primaryAccent = AppTheme.primaryAccentColor(context);
-    return GestureDetector(
-      onTap: () => setState(() => _selectedTab = index),
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isActive
-                  ? AppTheme.primaryColor
-                  : AppTheme.surface(context).withValues(alpha: 0.35),
-              border: Border.all(
-                color: isActive
-                    ? primaryAccent.withValues(alpha: 0.6)
-                    : AppTheme.borderColor(context),
-                width: isActive ? 2 : 1,
-              ),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Icon(
-              icon,
-              color: isActive ? Colors.white : AppTheme.textSecondaryColor(context),
-              size: 24,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: AppTheme.bodyMicro.copyWith(
-              color: isActive ? primaryAccent : AppTheme.textSecondaryColor(context),
-              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-            ),
-          )
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActiveTab(BuildContext context) {
-    return IndexedStack(
-      index: _selectedTab,
-      children: const [
-        _WaterIntakeTab(),
-        _WaterHistoryTab(),
-        _WaterRemindersTab(),
-      ],
     );
   }
 }
@@ -153,7 +93,90 @@ class _WaterIntakeTab extends StatelessWidget {
         _WaterGoalRing(),
         VGapLg(),
         _WaterGoalControls(),
+        VGapLg(),
+        _WaterCurrentMonthSection(),
         VGapXl(),
+      ],
+    );
+  }
+}
+
+class _WaterCurrentMonthSection extends StatelessWidget {
+  const _WaterCurrentMonthSection();
+
+  static final DateFormat _monthLabelFormat = DateFormat('MMMM yyyy');
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppProvider.watch<WaterLogController>(context);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final currentMonth = DateTime(now.year, now.month, 1);
+    final dailyProgress = buildWaterDailyProgressMap(
+      controller.logs,
+      controller.settings.dailyGoal,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.calendar_month_rounded,
+              color: AppTheme.primaryAccentColor(context),
+              size: 16,
+            ),
+            const HGapSm(),
+            Text(
+              'THIS MONTH',
+              style: AppTheme.bodySmall.copyWith(
+                color: AppTheme.primaryAccentColor(context),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+        const VGapSm(),
+        RepaintBoundary(
+          child: ActivityMonthCalendarCard(
+            monthDate: currentMonth,
+            monthLabel: _monthLabelFormat.format(currentMonth),
+            today: today,
+            dailyProgress: dailyProgress,
+          ),
+        ),
+        const VGapXs(),
+        SizedBox(
+          width: double.infinity,
+          child: TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => WaterHistoryMonthsScreen(
+                    logs: controller.logs,
+                    dailyGoal: controller.settings.dailyGoal,
+                  ),
+                ),
+              );
+            },
+            icon: Text(
+              'View All Months',
+              style: TextStyle(
+                color: AppTheme.primaryAccentColor(context),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            label: Icon(
+              Icons.arrow_forward_rounded,
+              size: 16,
+              color: AppTheme.primaryAccentColor(context),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -893,336 +916,6 @@ class _SelectedDayLogsSection extends StatelessWidget {
             ],
           ),
         ),
-        const VGapXl(),
-      ],
-    );
-  }
-}
-
-class _WaterRemindersTab extends StatelessWidget {
-  const _WaterRemindersTab();
-
-  Future<void> _selectReminderTime(BuildContext context, WaterLogController controller) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-    if (picked != null) {
-      final now = DateTime.now();
-      final dt = DateTime(now.year, now.month, now.day, picked.hour, picked.minute);
-      final formattedTime = DateFormat.jm().format(dt);
-      controller.addReminderTime(formattedTime);
-    }
-  }
-
-  Widget _buildFrequencyChip(
-    BuildContext context,
-    WaterLogController controller,
-    int value,
-    String label,
-  ) {
-    final isSelected = controller.settings.hourlyInterval == value;
-    final primaryAccent = AppTheme.primaryAccentColor(context);
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: AppTheme.bodyMedium.copyWith(
-          color: isSelected ? Colors.white : AppTheme.textSecondaryColor(context),
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
-      selected: isSelected,
-      onSelected: (selected) {
-        if (selected) {
-          controller.updateHourlyInterval(value);
-        } else {
-          controller.updateHourlyInterval(0); // Deselect back to Custom/None
-        }
-      },
-      selectedColor: AppTheme.primaryColor,
-      backgroundColor: AppTheme.surface(context).withValues(alpha: 0.35),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected ? primaryAccent.withValues(alpha: 0.5) : AppTheme.borderColor(context),
-        ),
-      ),
-      showCheckmark: false,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Theme.of(context);
-    final controller = AppProvider.watch<WaterLogController>(context);
-    final settings = controller.settings;
-
-    // Generate active interval times to filter them out of the custom list display
-    final List<String> generatedIntervalTimes = [];
-    if (settings.hourlyInterval > 0) {
-      final startHour = 8; // 8:00 AM
-      final endHour = 20; // 8:00 PM
-      for (int hour = startHour; hour <= endHour; hour += 1) {
-        final now = DateTime.now();
-        final dt = DateTime(now.year, now.month, now.day, hour, 0);
-        generatedIntervalTimes.add(DateFormat('hh:mm a').format(dt));
-      }
-    }
-
-    String normalize(String t) {
-      try {
-        final parsed = NotificationService.parseTimeString(t);
-        return DateFormat('hh:mm a').format(parsed);
-      } catch (_) {
-        return t;
-      }
-    }
-
-    // Filter display list to only show custom (non-interval-generated) alarms
-    final displayTimes = settings.reminderTimes
-        .where((time) => !generatedIntervalTimes.contains(normalize(time)))
-        .toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const VGapMd(),
-        // Global toggle card
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppTheme.surface(context).withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.borderColor(context)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    const Icon(Icons.notifications_active_outlined, color: Colors.blue),
-                    const HGapMd(),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Drink Water Alerts',
-                            style: AppTheme.bodyMedium.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimaryColor(context),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Receive reminders during the day',
-                            style: AppTheme.bodySmall.copyWith(
-                              color: AppTheme.textSecondaryColor(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const HGapMd(),
-              Switch(
-                value: settings.notificationsEnabled,
-                activeThumbColor: AppTheme.primaryAccentColor(context),
-                onChanged: controller.toggleNotifications,
-              ),
-            ],
-          ),
-        ),
-        if (settings.notificationsEnabled) ...[
-          const VGapLg(),
-          Text(
-            'ALERT INTERVAL FREQUENCY',
-            style: AppTheme.bodySmall.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.0,
-              color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.8),
-            ),
-          ),
-          const VGapSm(),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: [
-                _buildFrequencyChip(context, controller, 1, 'Every 1 Hour'),
-                const HGapSm(),
-                _buildFrequencyChip(context, controller, 2, 'Every 2 Hours'),
-                const HGapSm(),
-                _buildFrequencyChip(context, controller, 3, 'Every 3 Hours'),
-              ],
-            ),
-          ),
-          if (settings.hourlyInterval > 0) ...[
-            const VGapMd(),
-            // Auto-alert card for interval alerts
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.surface(context).withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppTheme.borderColor(context)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline_rounded, color: Colors.blue, size: 20),
-                  const HGapMd(),
-                  Expanded(
-                    child: Text(
-                      'Alerts will automatically trigger every ${settings.hourlyInterval} hour${settings.hourlyInterval > 1 ? "s" : ""} between 8:00 AM and 8:00 PM in addition to your custom times.',
-                      style: AppTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const VGapMd(),
-          // Alerts list title
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'ALERT TIMES',
-                style: AppTheme.bodySmall.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.0,
-                  color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.8),
-                ),
-              ),
-            ],
-          ),
-          if (displayTimes.isEmpty) ...[
-            const VGapMd(),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.alarm_off_rounded,
-                    size: 48,
-                    color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.35),
-                  ),
-                  const VGapSm(),
-                  Text(
-                    'No custom alerts scheduled.',
-                    style: AppTheme.bodyMedium.copyWith(
-                      color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.7),
-                    ),
-                  ),
-                  const VGapLg(),
-                  OutlinedButton.icon(
-                    onPressed: () => _selectReminderTime(context, controller),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add Custom Time'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.primaryAccentColor(context),
-                      side: BorderSide(color: AppTheme.primaryAccentColor(context).withValues(alpha: 0.5)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ] else ...[
-            const VGapSm(),
-            // Alerts ListView
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              itemCount: displayTimes.length,
-              itemBuilder: (context, index) {
-                final time = displayTimes[index];
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface(context).withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.borderColor(context)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.access_time_rounded, color: Colors.blue, size: 20),
-                          const HGapMd(),
-                          Text(
-                            time,
-                            style: AppTheme.headingSmall.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor, size: 20),
-                        onPressed: () => controller.removeReminderTime(time),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            const VGapMd(),
-            // The Add Custom button always goes at the bottom of the section
-            Center(
-              child: OutlinedButton.icon(
-                onPressed: () => _selectReminderTime(context, controller),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Custom Time'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryAccentColor(context),
-                  side: BorderSide(color: AppTheme.primaryAccentColor(context).withValues(alpha: 0.5)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                ),
-              ),
-            ),
-          ],
-
-        ] else ...[
-          const VGapLg(),
-          // Warnings if alerts are disabled
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline_rounded, color: Colors.amber, size: 20),
-                const HGapMd(),
-                Expanded(
-                  child: Text(
-                    'Reminders are currently turned off. Toggle the switch above to activate your daily alerts.',
-                    style: AppTheme.bodyMedium.copyWith(
-                      color: Colors.amber.shade200,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
         const VGapXl(),
       ],
     );

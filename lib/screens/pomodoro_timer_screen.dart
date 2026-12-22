@@ -319,7 +319,7 @@ class _CountdownScreen extends StatelessWidget {
             child: Column(
               children: [
                 _CountdownHeader(onCancel: onCancel),
-                const Spacer(),
+                const VGapSm(),
                 Text(
                   activityName,
                   style: TextStyle(
@@ -342,7 +342,6 @@ class _CountdownScreen extends StatelessWidget {
                 ),
                 const VGapLg(),
                 _CountdownIndicator(countdownNotifier: countdownNotifier),
-                const Spacer(),
                 const Spacer(),
               ],
             ),
@@ -565,17 +564,14 @@ class _FocusScreenState extends State<_FocusScreen> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: Column(
               children: [
-                if (!widget.isCompleted)
-                  _FocusHeader(
-                    onBackTapped: _onExitTapped,
-                  )
-                else
-                  const SizedBox(height: 32),
+                _FocusHeader(
+                  onBackTapped: widget.isCompleted ? null : _onExitTapped,
+                ),
                 
-                const VGapMd(),
+                const VGapSm(),
                 
                 Text(
                   widget.activity.name,
@@ -585,7 +581,7 @@ class _FocusScreenState extends State<_FocusScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                   textAlign: TextAlign.center,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (currentSubTask != null) ...[
@@ -650,33 +646,48 @@ class _FocusScreenState extends State<_FocusScreen> {
 }
 
 class _FocusHeader extends StatelessWidget {
-  final VoidCallback onBackTapped;
+  final VoidCallback? onBackTapped;
 
   const _FocusHeader({
-    required this.onBackTapped,
+    this.onBackTapped,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        GestureDetector(
-          onTap: onBackTapped,
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppTheme.borderColor(context),
-              shape: BoxShape.circle,
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (onBackTapped != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                onTap: onBackTapped,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.borderColor(context),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: AppTheme.textPrimaryColor(context),
+                    size: 16,
+                  ),
+                ),
+              ),
             ),
-            child: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: AppTheme.textPrimaryColor(context),
-              size: 16,
+          Text(
+            'Focus',
+            style: TextStyle(
+              fontSize: 18,
+              color: AppTheme.textSecondaryColor(context),
+              fontWeight: FontWeight.w500,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

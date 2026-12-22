@@ -7,7 +7,7 @@ import '../theme/app_theme.dart';
 /// so [AppProvider<ThemeController>] can trigger a [MaterialApp] rebuild.
 class ThemeController extends ChangeNotifier {
   final CacheService _cache = CacheService();
-  AppThemeType _themeType = AppThemeType.dark; // default: dark
+  AppThemeType _themeType = AppThemeType.system;
 
   AppThemeType get themeType => _themeType;
 
@@ -77,7 +77,7 @@ class ThemeController extends ChangeNotifier {
       case 'system':
         return AppThemeType.system;
       default:
-        return AppThemeType.dark;
+        return AppThemeType.system;
     }
   }
 

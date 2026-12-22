@@ -8,6 +8,8 @@ class NoteEntity {
   final String mood;
   final List<String> tags;
   final bool isPinned;
+  final String type;
+  final bool isAcknowledged;
 
   NoteEntity({
     required this.id,
@@ -17,6 +19,8 @@ class NoteEntity {
     required this.mood,
     required this.tags,
     this.isPinned = false,
+    this.type = 'note',
+    this.isAcknowledged = false,
   });
 
   // Convert to Firestore Map
@@ -28,6 +32,8 @@ class NoteEntity {
       'mood': mood,
       'tags': tags,
       'isPinned': isPinned,
+      'type': type,
+      'isAcknowledged': isAcknowledged,
     };
   }
 
@@ -65,6 +71,8 @@ class NoteEntity {
       mood: data['mood']?.toString() ?? '😊',
       tags: tagsList,
       isPinned: data['isPinned'] == true,
+      type: data['type']?.toString() ?? 'note',
+      isAcknowledged: data['isAcknowledged'] == true,
     );
   }
 
@@ -77,6 +85,8 @@ class NoteEntity {
     String? mood,
     List<String>? tags,
     bool? isPinned,
+    String? type,
+    bool? isAcknowledged,
   }) {
     return NoteEntity(
       id: id ?? this.id,
@@ -86,6 +96,8 @@ class NoteEntity {
       mood: mood ?? this.mood,
       tags: tags ?? this.tags,
       isPinned: isPinned ?? this.isPinned,
+      type: type ?? this.type,
+      isAcknowledged: isAcknowledged ?? this.isAcknowledged,
     );
   }
 }

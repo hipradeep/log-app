@@ -7,11 +7,13 @@ import 'package:log/core/core_services.dart';
 import 'package:log/modules/notes_module.dart';
 import 'package:log/modules/expenses_module.dart';
 import 'package:log/modules/pomodoro_module.dart';
+import 'screens/main_navigation_screen.dart';
 import 'screens/splash_screen.dart';
 import 'controllers/theme_controller.dart';
 
 import 'services/notification_service.dart';
 import 'services/activity_notification_sync.dart';
+import 'services/home_widget_service.dart';
 import 'services/service_locator.dart';
 import 'services/navigation_service.dart';
 
@@ -44,7 +46,9 @@ void main() async {
     debugPrint("Firebase initialization failed/bypassed: $e");
   }
 
-  runApp(const MyApp());
+  final initialWidgetAction = await HomeWidgetService.peekInitialWidgetAction();
+
+  runApp(MyApp(skipSplash: initialWidgetAction != null));
 
   // Non-essential services initialization runs asynchronously in the background
   _initBackgroundServices();
@@ -52,11 +56,13 @@ void main() async {
 
 void _initBackgroundServices() {
   Future.microtask(() async {
-    // Deactivate finished activities on startup
+    // Deactivate finished activities and resume due paused activities on startup
     try {
-      await getIt<ActivityService>().deactivateFinishedActivities();
+      final activityService = getIt<ActivityService>();
+      await activityService.deactivateFinishedActivities();
+      await activityService.resumeDuePausedActivities();
     } catch (e) {
-      debugPrint("Failed to deactivate finished activities on startup: $e");
+      debugPrint("Failed to sync activity statuses on startup: $e");
     }
 
     // Initialize Notification Service for banner reminders
@@ -72,21 +78,13 @@ void _initBackgroundServices() {
     } catch (e) {
       debugPrint("Failed to init ActivityNotificationSync: $e");
     }
-
-    // Start notification transaction scanner if permission is granted
-    try {
-      final hasScannerPermission = await NotificationTransactionService.isPermissionGranted();
-      if (hasScannerPermission) {
-        await NotificationTransactionService.startService();
-      }
-    } catch (e) {
-      debugPrint("Failed to auto-start Notification Transaction Service: $e");
-    }
   });
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  final bool skipSplash;
+
+  const MyApp({super.key, this.skipSplash = false});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -100,8 +98,10 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     _themeController = ThemeController();
     _themeController.addListener(_onThemeChanged);
-    // Apply initial system UI style for dark default
-    _applySystemUiStyle(isDark: true);
+    _applySystemUiStyle(
+      isDark: WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark,
+    );
   }
 
   void _onThemeChanged() {
@@ -159,7 +159,9 @@ class _MyAppState extends State<MyApp> {
         themeMode: _themeController.themeMode,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        home: const SplashScreen(),
+        home: widget.skipSplash
+            ? const MainNavigationScreen()
+            : const SplashScreen(),
       ),
     );
   }

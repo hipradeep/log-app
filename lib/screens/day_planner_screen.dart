@@ -6,6 +6,7 @@ import '../models/day_plan_item.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
+import 'manage_labels_screen.dart';
 
 class DayPlannerScreen extends StatefulWidget {
   const DayPlannerScreen({super.key});
@@ -289,7 +290,7 @@ class _LeftActivitiesColumn extends StatelessWidget {
                 : ListView.separated(
                     padding: const EdgeInsets.all(8),
                     itemCount: totalCount,
-                    separatorBuilder: (_, __) => const VGapXs(),
+                    separatorBuilder: (_, _) => const VGapXs(),
                     itemBuilder: (context, index) {
                       if (index < dueItems.length) {
                         final item = dueItems[index];
@@ -440,7 +441,11 @@ class _DraggableActivityTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (activity.symbolValue != null && activity.symbolValue!.isNotEmpty) ...[
-            Text(activity.symbolValue!, style: const TextStyle(fontSize: 13)),
+            HourLogLabelConfig.buildSymbol(
+              activity.symbolValue!,
+              size: 13,
+              color: AppTheme.primaryColor,
+            ),
             const HGapXs(),
           ],
           Expanded(
@@ -475,7 +480,11 @@ class _DraggableActivityTile extends StatelessWidget {
       child: Row(
         children: [
           if (activity.symbolValue != null && activity.symbolValue!.isNotEmpty) ...[
-            Text(activity.symbolValue!, style: const TextStyle(fontSize: 13)),
+            HourLogLabelConfig.buildSymbol(
+              activity.symbolValue!,
+              size: 13,
+              color: AppTheme.primaryColor,
+            ),
             const HGapXs(),
           ],
           Expanded(
@@ -607,7 +616,7 @@ class _PriorityBucket extends StatelessWidget {
                     : ListView.separated(
                         padding: const EdgeInsets.all(6),
                         itemCount: items.length,
-                        separatorBuilder: (_, __) => const VGapXs(),
+                        separatorBuilder: (_, _) => const VGapXs(),
                         itemBuilder: (context, index) {
                           final item = items[index];
                           final isCompleted = item.isCompleted ||
@@ -657,7 +666,11 @@ class _PlanItemTile extends StatelessWidget {
       child: Row(
         children: [
           if (item.symbolValue != null && item.symbolValue!.isNotEmpty) ...[
-            Text(item.symbolValue!, style: const TextStyle(fontSize: 12)),
+            HourLogLabelConfig.buildSymbol(
+              item.symbolValue!,
+              size: 12,
+              color: AppTheme.primaryColor,
+            ),
             const HGapXs(),
           ],
           Expanded(

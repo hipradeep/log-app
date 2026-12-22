@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import '../models/activity.dart';
 import '../models/check_in.dart';
@@ -141,9 +142,10 @@ class DayPlannerController extends ChangeNotifier {
     final completed = <String>{};
     for (final a in _todayActivities) {
       final target = a.targetCount > 0 ? a.targetCount : 1;
-      final count = a.trackingType == 'multiple'
-          ? (taskCounts[a.id] ?? 0)
-          : (checkInCounts[a.id] ?? 0);
+      final count = math.max(
+        taskCounts[a.id] ?? 0,
+        checkInCounts[a.id] ?? 0,
+      );
       if (count >= target) {
         completed.add(a.id);
       }

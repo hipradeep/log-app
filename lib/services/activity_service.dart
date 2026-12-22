@@ -85,6 +85,44 @@ class ActivityService {
     }
   }
 
+  Future<void> resumeDuePausedActivities() async {
+    try {
+      final today = DateTime.now();
+      final todayMidnight = DateTime(today.year, today.month, today.day);
+
+      final snapshot = await _activitiesCollection
+          .where('isActive', isEqualTo: false)
+          .get();
+
+      final writeBatch = FirebaseFirestore.instance.batch();
+      int count = 0;
+
+      for (var doc in snapshot.docs) {
+        final activity = Activity.fromFirestore(doc);
+        if (activity.resumeAt != null) {
+          final resumeMidnight = DateTime(
+            activity.resumeAt!.year,
+            activity.resumeAt!.month,
+            activity.resumeAt!.day,
+          );
+          if (!todayMidnight.isBefore(resumeMidnight)) {
+            writeBatch.update(doc.reference, {
+              'isActive': true,
+              'pausedAt': null,
+              'resumeAt': null,
+            });
+            count++;
+          }
+        }
+      }
+      if (count > 0) {
+        await writeBatch.commit();
+      }
+    } catch (e) {
+      debugPrint("Error in resumeDuePausedActivities: $e");
+    }
+  }
+
   Future<String> createActivity(
     String name, {
     required String trackingType,
@@ -98,11 +136,11 @@ class ActivityService {
     String? category,
     String? symbolType,
     String? symbolValue,
-    bool skippable = false,
     bool reminderEnabled = true,
     double weight = 1.0,
     int points = 10,
     int focusDuration = 25,
+    int? defaultDurationMinutes,
     bool isPomodoroFocusEnabled = false,
   }) async {
     final newActivity = Activity(
@@ -122,10 +160,10 @@ class ActivityService {
       category: category,
       symbolType: symbolType,
       symbolValue: symbolValue,
-      skippable: skippable,
       weight: weight,
       points: points,
       focusDuration: focusDuration,
+      defaultDurationMinutes: defaultDurationMinutes,
       isPomodoroFocusEnabled: isPomodoroFocusEnabled,
     );
     final docRef = await _activitiesCollection.add(newActivity.toFirestore());
@@ -158,9 +196,31 @@ class ActivityService {
     return docRef.id;
   }
 
-  Future<void> toggleActivity(String id, bool isActive) async {
+  Future<void> toggleActivity(
+    String id,
+    bool isActive, {
+    DateTime? resumeAt,
+  }) async {
     await _activitiesCollection.doc(id).update({
       'isActive': isActive,
+      'pausedAt': isActive ? null : Timestamp.now(),
+      'resumeAt': isActive || resumeAt == null
+          ? null
+          : Timestamp.fromDate(resumeAt),
+    });
+  }
+
+  Future<void> restartActivity(
+    String id, {
+    required DateTime startDate,
+    DateTime? endDate,
+  }) async {
+    await _activitiesCollection.doc(id).update({
+      'isActive': true,
+      'pausedAt': null,
+      'resumeAt': null,
+      'startDate': Timestamp.fromDate(startDate),
+      'endDate': endDate != null ? Timestamp.fromDate(endDate) : null,
     });
   }
 
@@ -181,11 +241,11 @@ class ActivityService {
     DateTime? endDate,
     List<String> subTaskTemplates = const [],
     String? description,
-    bool? skippable,
     bool? reminderEnabled,
     double? weight,
     int? points,
     int? focusDuration,
+    int? defaultDurationMinutes,
     bool? isPomodoroFocusEnabled,
     String? symbolType,
     String? symbolValue,
@@ -200,12 +260,15 @@ class ActivityService {
       'endDate': endDate != null ? Timestamp.fromDate(endDate) : null,
       'subTaskTemplates': subTaskTemplates,
     };
-    if (skippable != null) updates['skippable'] = skippable;
     if (reminderEnabled != null) updates['reminderEnabled'] = reminderEnabled;
     if (description != null) updates['description'] = description;
     if (weight != null) updates['weight'] = weight;
     if (points != null) updates['points'] = points;
     if (focusDuration != null) updates['focusDuration'] = focusDuration;
+    if (defaultDurationMinutes != null) {
+      updates['defaultDurationMinutes'] =
+          defaultDurationMinutes > 0 ? defaultDurationMinutes : null;
+    }
     if (isPomodoroFocusEnabled != null) updates['isPomodoroFocusEnabled'] = isPomodoroFocusEnabled;
     updates['symbolType'] = symbolType;
     updates['symbolValue'] = symbolValue;
@@ -394,7 +457,7 @@ class ActivityService {
       final checkIn = CheckIn(
         id: '',
         activityId: activityId,
-        timestamp: DateTime.now(),
+        timestamp: _nowOnDay(timestamp),
         checked: true,
         subTaskName: cleanName,
       );
@@ -451,6 +514,28 @@ class ActivityService {
     return null;
   }
 
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Returns a timestamp on [day] using the current clock time.
+  DateTime _nowOnDay(DateTime day) {
+    final now = DateTime.now();
+    return DateTime(day.year, day.month, day.day, now.hour, now.minute, now.second);
+  }
+
+  /// Whether a check-in document belongs to the same calendar day as [day].
+  /// Prefers the stored `dateKey`, falling back to the raw timestamp for
+  /// legacy documents written before `dateKey` existed.
+  bool _checkInBelongsToDay(DocumentSnapshot doc, DateTime day) {
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+    final String targetKey = CheckIn.formatDateKey(day);
+    final storedKey = data['dateKey'] as String?;
+    if (storedKey != null) return storedKey == targetKey;
+    final Timestamp? ts = data['timestamp'] as Timestamp?;
+    if (ts == null) return false;
+    return _isSameDay(ts.toDate(), day);
+  }
+
   Future<void> updateTask(Task task) async {
     await _tasksCollection.doc(task.id).set(task.toFirestore(), SetOptions(merge: true));
 
@@ -459,11 +544,12 @@ class ActivityService {
           .where('activityId', isEqualTo: task.activityId)
           .where('subTaskName', isEqualTo: task.taskName)
           .get();
-      if (existingQuery.docs.isEmpty) {
+      final hasForDay = existingQuery.docs.any((doc) => _checkInBelongsToDay(doc, task.timestamp));
+      if (!hasForDay) {
         final checkIn = CheckIn(
           id: '',
           activityId: task.activityId,
-          timestamp: DateTime.now(),
+          timestamp: _nowOnDay(task.timestamp),
           checked: true,
           subTaskName: task.taskName,
         );
@@ -476,7 +562,9 @@ class ActivityService {
           .where('subTaskName', isEqualTo: task.taskName)
           .get();
       for (var doc in existingQuery.docs) {
-        await doc.reference.delete();
+        if (_checkInBelongsToDay(doc, task.timestamp)) {
+          await doc.reference.delete();
+        }
       }
     }
   }
@@ -495,11 +583,12 @@ class ActivityService {
             .where('activityId', isEqualTo: task.activityId)
             .where('subTaskName', isEqualTo: task.taskName)
             .get();
-        if (existingQuery.docs.isEmpty) {
+        final hasForDay = existingQuery.docs.any((d) => _checkInBelongsToDay(d, task.timestamp));
+        if (!hasForDay) {
           final checkIn = CheckIn(
             id: '',
             activityId: task.activityId,
-            timestamp: DateTime.now(),
+            timestamp: _nowOnDay(task.timestamp),
             checked: true,
             subTaskName: task.taskName,
           );
@@ -511,8 +600,10 @@ class ActivityService {
             .where('activityId', isEqualTo: task.activityId)
             .where('subTaskName', isEqualTo: task.taskName)
             .get();
-        for (var doc in existingQuery.docs) {
-          await doc.reference.delete();
+        for (var d in existingQuery.docs) {
+          if (_checkInBelongsToDay(d, task.timestamp)) {
+            await d.reference.delete();
+          }
         }
       }
     }
@@ -528,8 +619,10 @@ class ActivityService {
           .where('activityId', isEqualTo: task.activityId)
           .where('subTaskName', isEqualTo: task.taskName)
           .get();
-      for (var doc in existingQuery.docs) {
-        await doc.reference.delete();
+      for (var d in existingQuery.docs) {
+        if (_checkInBelongsToDay(d, task.timestamp)) {
+          await d.reference.delete();
+        }
       }
     }
   }

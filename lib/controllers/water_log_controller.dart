@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import '../models/water_log_entry.dart';
 import '../services/water_service.dart';
+import '../services/home_widget_service.dart';
 import '../services/notification_service.dart';
 import '../services/service_locator.dart';
 
@@ -40,6 +41,7 @@ class WaterLogController extends ChangeNotifier {
         _logs = logsData;
         _isLoadingLogs = false;
         _errorMessage = null;
+        _syncWaterWidget();
         notifyListeners();
       },
       onError: (error) {
@@ -59,6 +61,7 @@ class WaterLogController extends ChangeNotifier {
         
         // Sync system notifications if settings changed
         _syncNotifications(oldSettings, settingsData);
+        _syncWaterWidget();
         notifyListeners();
       },
       onError: (error) {
@@ -74,6 +77,14 @@ class WaterLogController extends ChangeNotifier {
     _logsSub?.cancel();
     _settingsSub?.cancel();
     super.dispose();
+  }
+
+  void _syncWaterWidget() {
+    if (_isLoadingLogs || _isLoadingSettings) return;
+    HomeWidgetService.updateWaterLog(
+      todayMl: todayTotal.round(),
+      dailyGoalMl: _settings.dailyGoal.round(),
+    );
   }
 
   // ==================== COMPUTED PROPERTIES ====================

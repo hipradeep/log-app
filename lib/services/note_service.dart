@@ -17,8 +17,49 @@ class NoteService implements JournalLogger {
     return query
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) => NoteEntity.fromFirestore(doc)).toList();
+      return snapshot.docs
+          .map((doc) => NoteEntity.fromFirestore(doc))
+          .where((note) => note.type == 'note' || note.type == 'reminder')
+          .toList();
     });
+  }
+
+  Stream<List<NoteEntity>> _getNotesByTypeStream(String type) {
+    return _logsCollection
+        .orderBy('timestamp', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => NoteEntity.fromFirestore(doc))
+          .where((note) => note.type == type)
+          .toList();
+    });
+  }
+
+  Stream<List<NoteEntity>> getRemindersStream() =>
+      _getNotesByTypeStream('reminder');
+
+  Stream<List<NoteEntity>> getHiddenNotesStream() =>
+      _getNotesByTypeStream('hidden');
+
+  Future<List<NoteEntity>> getUnacknowledgedReminders() async {
+    QuerySnapshot snapshot;
+    try {
+      snapshot = await _logsCollection
+          .where('type', isEqualTo: 'reminder')
+          .get()
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {
+      snapshot = await _logsCollection
+          .where('type', isEqualTo: 'reminder')
+          .get(const GetOptions(source: Source.cache));
+    }
+    final list = snapshot.docs
+        .map((doc) => NoteEntity.fromFirestore(doc))
+        .where((note) => !note.isAcknowledged)
+        .toList();
+    list.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return list;
   }
 
   Future<int> getNextDayNumber() async {
@@ -59,6 +100,8 @@ class NoteService implements JournalLogger {
     String mood,
     List<String> tags, {
     bool isPinned = false,
+    String type = 'note',
+    bool isAcknowledged = false,
   }) async {
     final newEntry = NoteEntity(
       id: '',
@@ -68,6 +111,8 @@ class NoteService implements JournalLogger {
       mood: mood,
       tags: tags,
       isPinned: isPinned,
+      type: type,
+      isAcknowledged: isAcknowledged,
     );
     final docRef = _logsCollection.doc();
     unawaited(docRef.set(newEntry.toFirestore()));
@@ -93,14 +138,29 @@ class NoteService implements JournalLogger {
     String mood,
     List<String> tags, {
     bool isPinned = false,
+    String type = 'note',
+    bool? isAcknowledged,
   }) async {
-    unawaited(_logsCollection.doc(id).update({
+    final data = <String, dynamic>{
       'title': title,
       'content': content,
       'mood': mood,
       'tags': tags,
       'isPinned': isPinned,
-    }));
+      'type': type,
+    };
+    if (isAcknowledged != null) {
+      data['isAcknowledged'] = isAcknowledged;
+    }
+    unawaited(_logsCollection.doc(id).update(data));
+  }
+
+  Future<void> acknowledgeReminder(String id) async {
+    unawaited(_logsCollection.doc(id).update({'isAcknowledged': true}));
+  }
+
+  Future<void> reactivateReminder(String id) async {
+    unawaited(_logsCollection.doc(id).update({'isAcknowledged': false}));
   }
 
   Future<void> togglePin(String id, bool isPinned) async {

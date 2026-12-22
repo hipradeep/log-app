@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../controllers/calendar_scheduler_controller.dart';
 
@@ -44,16 +45,33 @@ class TimelineEventCard extends StatelessWidget {
   final TimelineEvent event;
   final VoidCallback onTap;
 
+  static final DateFormat _timeFormatter = DateFormat('h:mm a');
+
   const TimelineEventCard({
     super.key,
     required this.event,
     required this.onTap,
   });
 
+  String? _formatTimeLabel() {
+    if (!event.isTimed) return null;
+    return _timeFormatter.format(event.startTime);
+  }
+
   ({Color background, Color accent, Color text, Color stripe}) _resolveColors(BuildContext context) {
     final isDark = AppTheme.isDarkMode(context);
     final titleLower = event.title.toLowerCase();
     final isBreak = titleLower.contains('break') || titleLower.contains('lunch');
+
+    if (event.isSkipped) {
+      final warning = AppTheme.warningColor;
+      return (
+        background: warning.withValues(alpha: isDark ? 0.14 : 0.08),
+        accent: warning,
+        text: isDark ? warning.withValues(alpha: 0.9) : warning,
+        stripe: warning.withValues(alpha: isDark ? 0.07 : 0.05),
+      );
+    }
 
     if (isBreak) {
       if (isDark) {
@@ -169,24 +187,31 @@ class TimelineEventCard extends StatelessWidget {
 
         final String headingText;
         final String? subHeadingText;
+        final String? timeLabel = _formatTimeLabel();
 
         if (event.trackingType == 'multiple') {
           if (maxHeight >= 36.0) {
             headingText = event.description; // Activity name
-            subHeadingText = event.title;     // Task name
-            // Future implementation: Include start/end time (e.g. subHeadingText = '${event.title} | ${_timeFormatter.format(event.startTime)}')
+            subHeadingText = timeLabel != null
+                ? '$timeLabel | ${event.title}'
+                : event.title; // Task name
           } else {
-            headingText = event.title;       // Task name
+            headingText = event.title; // Task name
             subHeadingText = null;
           }
         } else {
-          headingText = event.title;       // Activity name
+          headingText = event.title; // Activity name
           final hasDesc = event.description.isNotEmpty &&
               !isBreak &&
               !isShort &&
               event.title.trim().toLowerCase() != event.description.trim().toLowerCase();
-          subHeadingText = hasDesc ? event.description : null;
-          // Future implementation: Include start/end time (e.g. subHeadingText = _timeFormatter.format(event.startTime))
+          if (timeLabel != null && !isVeryShort) {
+            subHeadingText = hasDesc
+                ? '$timeLabel | ${event.description}'
+                : timeLabel;
+          } else {
+            subHeadingText = hasDesc ? event.description : null;
+          }
         }
 
         return GestureDetector(
@@ -204,7 +229,7 @@ class TimelineEventCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: Stack(
                 children: [
-                  if (isBreak)
+                  if (isBreak || event.isSkipped)
                     Positioned.fill(
                       child: CustomPaint(
                         painter: DiagonalStripesPainter(

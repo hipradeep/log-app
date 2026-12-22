@@ -16,6 +16,19 @@ class CacheService {
   Stream<void> get onCacheReset => _cacheResetController.stream;
 
   File? _cacheFile;
+  Future<void> _ioChain = Future<void>.value();
+
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _ioChain = _ioChain.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (e, st) {
+        completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
 
   Future<File> get _file async {
     if (_cacheFile != null) return _cacheFile!;
@@ -24,27 +37,30 @@ class CacheService {
     return _cacheFile!;
   }
 
-  Future<Map<String, dynamic>> _readCache() async {
+  Future<Map<String, dynamic>> _readCacheRaw() async {
     try {
       final file = await _file;
       if (!await file.exists()) {
         return {};
       }
       final contents = await file.readAsString();
+      if (contents.trim().isEmpty) return {};
       return jsonDecode(contents) as Map<String, dynamic>;
     } catch (e) {
       return {};
     }
   }
 
-  Future<void> _writeCache(Map<String, dynamic> data) async {
-    try {
-      final file = await _file;
-      await file.writeAsString(jsonEncode(data));
-    } catch (e) {
-      // Ignore write errors
-    }
-  }
+  Future<Map<String, dynamic>> _readCache() => _serialized(_readCacheRaw);
+
+  Future<void> _writeCache(Map<String, dynamic> data) => _serialized(() async {
+        try {
+          final file = await _file;
+          await file.writeAsString(jsonEncode(data), flush: true);
+        } catch (e) {
+          // Ignore write errors
+        }
+      });
 
   Future<void> saveSelectedTab(int index) async {
     final cache = await _readCache();
@@ -384,17 +400,6 @@ class CacheService {
     }
   }
 
-  Future<void> saveNotificationScannerEnabled(bool enabled) async {
-    final cache = await _readCache();
-    cache['notification_scanner_enabled'] = enabled;
-    await _writeCache(cache);
-  }
-
-  Future<bool> getNotificationScannerEnabled() async {
-    final cache = await _readCache();
-    return cache['notification_scanner_enabled'] as bool? ?? true;
-  }
-
   Future<void> savePresetDuration(String presetName, int durationMinutes) async {
     final cache = await _readCache();
     final Map<String, dynamic> presetDurations = Map<String, dynamic>.from(cache['preset_durations'] as Map? ?? {});
@@ -443,5 +448,130 @@ class CacheService {
     final cache = await _readCache();
     cache.remove('active_pomodoro_session');
     await _writeCache(cache);
+  }
+
+  Future<void> savePomodoroReadyPreferences(Map<String, bool> preferences) async {
+    final cache = await _readCache();
+    cache['pomodoro_ready_preferences'] = preferences;
+    await _writeCache(cache);
+  }
+
+  Future<Map<String, bool>> getPomodoroReadyPreferences() async {
+    final cache = await _readCache();
+    final raw = cache['pomodoro_ready_preferences'];
+    if (raw is Map) {
+      return raw.map((key, value) => MapEntry(key.toString(), value == true));
+    }
+    return {};
+  }
+
+  Future<void> saveHasSeenWelcome(bool seen) async {
+    await _serialized(() async {
+      final cache = await _readCacheRaw();
+      cache['has_seen_welcome'] = seen;
+      final file = await _file;
+      await file.writeAsString(jsonEncode(cache), flush: true);
+    });
+  }
+
+  Future<bool> getHasSeenWelcome() async {
+    final cache = await _readCache();
+    final explicit = cache['has_seen_welcome'] as bool?;
+    if (explicit != null) return explicit;
+    // If existing user settings are present, do not send them back to WelcomeScreen
+    if (cache.containsKey('user_name') ||
+        cache.containsKey('theme_type') ||
+        cache.containsKey('quick_actions')) {
+      unawaited(saveHasSeenWelcome(true));
+      return true;
+    }
+    return false;
+  }
+
+  Future<Map<String, int>> getHourLabelCounts() async {
+    final cache = await _readCache();
+    final raw = cache['hour_label_counts'];
+    if (raw is Map) {
+      return raw.map(
+        (key, value) => MapEntry(
+          key.toString(),
+          (value as num?)?.toInt() ?? 0,
+        ),
+      );
+    }
+    return {};
+  }
+
+  Future<void> incrementHourLabelCount(String label) async {
+    final normalized = label.trim();
+    if (normalized.isEmpty) return;
+    await _serialized(() async {
+      final cache = await _readCacheRaw();
+      final raw = cache['hour_label_counts'];
+      final counts = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
+      final existingKey = counts.keys.firstWhere(
+        (k) => k.toLowerCase() == normalized.toLowerCase(),
+        orElse: () => normalized,
+      );
+      final current = (counts[existingKey] as num?)?.toInt() ?? 0;
+      counts[existingKey] = current + 1;
+      cache['hour_label_counts'] = counts;
+      final file = await _file;
+      await file.writeAsString(jsonEncode(cache), flush: true);
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getHourLogLabels() async {
+    final cache = await _readCache();
+    final raw = cache['hour_log_labels'];
+    if (raw is List) {
+      final list = raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      if (cache['hour_log_labels_social_seeded'] != true && list.isNotEmpty) {
+        final existingLower = {
+          for (final item in list)
+            (item['label']?.toString() ?? '').trim().toLowerCase(),
+        };
+        const additions = <Map<String, dynamic>>[
+          {'label': 'Call', 'icon': 'call_outlined', 'color': 0xFFEC4899},
+          {'label': 'Walking', 'icon': 'directions_walk_rounded', 'color': 0xFF10B981},
+          {'label': 'Friends', 'icon': 'groups_outlined', 'color': 0xFF3B82F6},
+          {'label': 'Family', 'icon': 'family_restroom_rounded', 'color': 0xFFEF4444},
+        ];
+        bool changed = false;
+        for (final entry in additions) {
+          final key = (entry['label'] as String).toLowerCase();
+          if (!existingLower.contains(key)) {
+            list.add(Map<String, dynamic>.from(entry));
+            existingLower.add(key);
+            changed = true;
+          }
+        }
+        await _serialized(() async {
+          final fresh = await _readCacheRaw();
+          if (changed) {
+            fresh['hour_log_labels'] = list;
+          }
+          fresh['hour_log_labels_social_seeded'] = true;
+          final file = await _file;
+          await file.writeAsString(jsonEncode(fresh), flush: true);
+        });
+      }
+      return list;
+    }
+    return [];
+  }
+
+  Future<void> saveHourLogLabels(List<Map<String, dynamic>> labels) async {
+    await _serialized(() async {
+      final cache = await _readCacheRaw();
+      cache['hour_log_labels'] = labels;
+      final file = await _file;
+      await file.writeAsString(jsonEncode(cache), flush: true);
+    });
   }
 }

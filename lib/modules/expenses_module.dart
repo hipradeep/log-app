@@ -9,8 +9,7 @@ export '../controllers/budget_controller.dart';
 export '../screens/budget_screen.dart';
 export '../screens/add_budget_screen.dart';
 export '../screens/manage_budget_screen.dart';
-export '../screens/expense_category_screen.dart';
-export '../screens/payment_mode_screen.dart';
+export '../screens/manage_labels_screen.dart';
 export '../widgets/add_transaction_sheet.dart';
 export '../widgets/budget_daily_expense_graph.dart';
 export '../widgets/budget_details_sheet.dart';
@@ -20,6 +19,15 @@ export '../widgets/budget_progress_bar.dart';
 export '../widgets/category_breakdown_sheet.dart';
 export '../widgets/expense_donut_chart.dart';
 export '../widgets/transaction_filter_sheet.dart';
+export '../models/contact.dart';
+export '../models/udhar_entry.dart';
+export '../services/udhar_service.dart';
+export '../controllers/udhar_controller.dart';
+export '../screens/udhar_screen.dart';
+export '../screens/add_contact_screen.dart';
+export '../screens/contact_detail_screen.dart';
+export '../widgets/add_udhar_entry_sheet.dart';
+export '../widgets/settle_udhar_sheet.dart';
 
 class ExpensesModule implements AppModule {
   @override

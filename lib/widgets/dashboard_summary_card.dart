@@ -36,7 +36,7 @@ class _DashboardSummaryCardState extends State<DashboardSummaryCard> {
     Theme.of(context);
     if (widget.activities.isEmpty) {
       return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AppTheme.surface(context).withValues(alpha: 0.35),
@@ -130,7 +130,7 @@ class _DashboardSummaryCardState extends State<DashboardSummaryCard> {
         },
         behavior: HitTestBehavior.opaque,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: AppTheme.surface(context).withValues(alpha: 0.35),

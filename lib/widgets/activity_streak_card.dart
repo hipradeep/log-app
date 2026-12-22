@@ -30,8 +30,9 @@ class ActivityStreakCard extends StatelessWidget {
         ? DateTime(referenceDate!.year, referenceDate!.month, referenceDate!.day)
         : today;
 
-    final dailyProgress = _buildDailyProgressMap();
-    final (currentStreak, longestStreak) = _computeStreaks(dailyProgress, today);
+    final dailyProgress = buildDailyProgressMap(activity, checkIns, tasks);
+    final (currentStreak, longestStreak) =
+        computeStreaks(activity, checkIns, tasks, dailyProgress, today);
 
     // Week starting on Sunday (S M T W T F S)
     final daysFromSunday = ref.weekday % 7;
@@ -54,7 +55,7 @@ class ActivityStreakCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _StreakFlameBadge(days: longestStreak),
+                StreakFlameBadge(days: longestStreak),
                 const VGapXs(),
                 Text(
                   'LONGEST STREAK',
@@ -115,9 +116,11 @@ class ActivityStreakCard extends StatelessWidget {
     );
   }
 
-  static int _dateKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
+  static int dateKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 
-  bool _isScheduledDay(DateTime date) {
+  static int _dateKey(DateTime d) => dateKey(d);
+
+  static bool isScheduledDay(Activity activity, DateTime date) {
     if (activity.startDate != null) {
       final start = DateTime(
         activity.startDate!.year,
@@ -138,7 +141,11 @@ class ActivityStreakCard extends StatelessWidget {
     return activity.repeatDays.contains(date.weekday);
   }
 
-  Map<int, double> _buildDailyProgressMap() {
+  static Map<int, double> buildDailyProgressMap(
+    Activity activity,
+    List<CheckIn> checkIns,
+    List<Task> tasks,
+  ) {
     final Map<int, List<CheckIn>> checkInsByDay = {};
     for (final c in checkIns) {
       if (c.checked && !c.skipped) {
@@ -188,7 +195,13 @@ class ActivityStreakCard extends StatelessWidget {
     return progressMap;
   }
 
-  (int, int) _computeStreaks(Map<int, double> dailyProgress, DateTime today) {
+  static (int, int) computeStreaks(
+    Activity activity,
+    List<CheckIn> checkIns,
+    List<Task> tasks,
+    Map<int, double> dailyProgress,
+    DateTime today,
+  ) {
     final DateTime? startBound = activity.startDate != null
         ? DateTime(activity.startDate!.year, activity.startDate!.month, activity.startDate!.day)
         : null;
@@ -221,7 +234,7 @@ class ActivityStreakCard extends StatelessWidget {
         final done = (dailyProgress[_dateKey(cursor)] ?? 0.0) >= 1.0;
         if (done) {
           currentStreak++;
-        } else if (_isScheduledDay(cursor)) {
+        } else if (isScheduledDay(activity, cursor)) {
           break;
         }
         cursor = cursor.subtract(const Duration(days: 1));
@@ -236,7 +249,7 @@ class ActivityStreakCard extends StatelessWidget {
       if (done) {
         running++;
         if (running > longestStreak) longestStreak = running;
-      } else if (_isScheduledDay(scan)) {
+      } else if (isScheduledDay(activity, scan)) {
         running = 0;
       }
       scan = scan.add(const Duration(days: 1));
@@ -246,10 +259,10 @@ class ActivityStreakCard extends StatelessWidget {
   }
 }
 
-class _StreakFlameBadge extends StatelessWidget {
+class StreakFlameBadge extends StatelessWidget {
   final int days;
 
-  const _StreakFlameBadge({required this.days});
+  const StreakFlameBadge({super.key, required this.days});
 
   @override
   Widget build(BuildContext context) {

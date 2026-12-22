@@ -109,9 +109,10 @@ class NoteController extends ChangeNotifier {
     String mood,
     List<String> tags, {
     bool isPinned = false,
+    String type = 'note',
   }) async {
     try {
-      await _noteService.addEntry(title, content, mood, tags, isPinned: isPinned);
+      await _noteService.addEntry(title, content, mood, tags, isPinned: isPinned, type: type);
     } catch (e) {
       _errorMessage = e.toString();
       _safeNotify();
@@ -126,9 +127,20 @@ class NoteController extends ChangeNotifier {
     String mood,
     List<String> tags, {
     bool isPinned = false,
+    String type = 'note',
+    bool? isAcknowledged,
   }) async {
     try {
-      await _noteService.updateEntry(id, title, content, mood, tags, isPinned: isPinned);
+      await _noteService.updateEntry(
+        id,
+        title,
+        content,
+        mood,
+        tags,
+        isPinned: isPinned,
+        type: type,
+        isAcknowledged: isAcknowledged ?? (type == 'reminder' ? false : null),
+      );
     } catch (e) {
       _errorMessage = e.toString();
       _safeNotify();

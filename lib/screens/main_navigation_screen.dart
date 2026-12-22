@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:log/core/core_services.dart';
-import '../services/data_export_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/app_provider.dart';
@@ -15,10 +14,13 @@ import 'budget_screen.dart';
 import 'notes_screen.dart';
 import 'manage_notification_screen.dart';
 import 'manage_budget_screen.dart';
+import 'manage_labels_screen.dart';
 import 'manage_quick_actions_screen.dart';
 import 'track_activities_screen.dart';
 import 'log_screen.dart';
 import 'crash_log_screen.dart';
+import 'fasting_screen.dart';
+import 'hour_log_screen.dart';
 import 'water_log_screen.dart';
 import 'theme_selection_screen.dart';
 
@@ -307,21 +309,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           _buildDrawerDivider(context),
                           _buildDrawerItem(
                             context,
-                            icon: Icons.notifications_none_rounded,
-                            title: 'Notifications',
-                            onTap: () {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => ManageNotificationScreen(controller: controller),
-                                ),
-                              );
-                            },
-                          ),
-                          _buildDrawerDivider(context),
-                          _buildDrawerItem(
-                            context,
                             icon: Icons.language_rounded,
                             title: 'Language',
                             trailingText: 'English',
@@ -332,41 +319,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         ],
                       ),
                       const VGapMd(),
-                      _buildDrawerSectionTitle(context, 'Preferences'),
+                      _buildDrawerSectionTitle(context, 'Tools'),
                       _buildDrawerSectionCard(
                         context,
                         children: [
-                          _buildDrawerItem(
-                            context,
-                            icon: Icons.palette_outlined,
-                            title: 'Theme',
-                            trailingText: _getThemeTypeName(themeController.themeType),
-                            onTap: () {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const ThemeSelectionScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          _buildDrawerDivider(context),
-                          _buildDrawerItem(
-                            context,
-                            icon: Icons.local_drink_rounded,
-                            title: 'Water Log',
-                            onTap: () {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const WaterLogScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          _buildDrawerDivider(context),
                           _buildDrawerItem(
                             context,
                             icon: Icons.check_circle_outline_rounded,
@@ -392,6 +348,51 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => const ManageBudgetScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildDrawerDivider(context),
+                          _buildDrawerItem(
+                            context,
+                            icon: Icons.local_drink_rounded,
+                            title: 'Water Log',
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const WaterLogScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildDrawerDivider(context),
+                          _buildDrawerItem(
+                            context,
+                            icon: Icons.timer_outlined,
+                            title: 'Fasting',
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const FastingScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildDrawerDivider(context),
+                          _buildDrawerItem(
+                            context,
+                            icon: Icons.schedule_rounded,
+                            title: 'Hour Log',
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const HourLogScreen(),
                                 ),
                               );
                             },
@@ -429,28 +430,62 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         ],
                       ),
                       const VGapMd(),
-                      _buildDrawerSectionTitle(context, 'Support & Data'),
+                      _buildDrawerSectionTitle(context, 'Preferences'),
                       _buildDrawerSectionCard(
                         context,
                         children: [
                           _buildDrawerItem(
                             context,
-                            icon: Icons.cloud_sync_outlined,
-                            title: 'Cloud Backup',
-                            isSoon: true,
+                            icon: Icons.palette_outlined,
+                            title: 'Theme',
+                            trailingText: _getThemeTypeName(themeController.themeType),
                             onTap: () {
-                              _showProUpgradeDialog(context);
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const ThemeSelectionScreen(),
+                                ),
+                              );
                             },
                           ),
                           _buildDrawerDivider(context),
                           _buildDrawerItem(
                             context,
-                            icon: Icons.download_rounded,
-                            title: 'Download All Data',
+                            icon: Icons.label_outline_rounded,
+                            title: 'Manage Labels',
                             onTap: () {
-                              _downloadAllData(context);
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const ManageLabelsScreen(),
+                                ),
+                              );
                             },
                           ),
+                          _buildDrawerDivider(context),
+                          _buildDrawerItem(
+                            context,
+                            icon: Icons.notifications_none_rounded,
+                            title: 'Notifications',
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ManageNotificationScreen(controller: controller),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const VGapMd(),
+                      _buildDrawerSectionTitle(context, 'Storage'),
+                      _buildDrawerSectionCard(
+                        context,
+                        children: [
                           _buildDrawerItem(
                             context,
                             icon: Icons.delete_outline_rounded,
@@ -459,7 +494,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                               _resetCache(context, controller);
                             },
                           ),
-                          _buildDrawerDivider(context),
+                        ],
+                      ),
+                      const VGapMd(),
+                      _buildDrawerSectionTitle(context, 'Support'),
+                      _buildDrawerSectionCard(
+                        context,
+                        children: [
                           _buildDrawerItem(
                             context,
                             icon: Icons.bug_report_outlined,
@@ -614,72 +655,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     }
   }
 
-  Future<void> _downloadAllData(BuildContext context) async {
-    final rootNavigator = Navigator.of(context, rootNavigator: true);
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context); // Close drawer
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      useRootNavigator: true,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-
-    try {
-      final result = await DataExportService.exportAllData();
-      if (rootNavigator.canPop()) {
-        rootNavigator.pop(); // Close loader
-      }
-      if (!context.mounted) return;
-
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppTheme.surface(dialogContext),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(
-            'Export Complete',
-            style: TextStyle(color: AppTheme.textPrimaryColor(dialogContext)),
-          ),
-          content: Text(
-            'Exported ${result.totalRecords} records from Firebase to:\n\n${result.filePath}',
-            style: TextStyle(
-              color: AppTheme.textSecondaryColor(dialogContext),
-              fontSize: 13,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: result.filePath));
-                Navigator.pop(dialogContext);
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('File path copied to clipboard.')),
-                );
-              },
-              child: const Text('Copy Path'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (rootNavigator.canPop()) {
-        rootNavigator.pop(); // Close loader
-      }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Failed to export data: $e'),
-          backgroundColor: AppTheme.errorColor,
-        ),
-      );
-    }
-  }
-
   Future<void> _resetCache(BuildContext context, SettingsController controller) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -722,49 +697,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         const SnackBar(content: Text('Settings cache cleared successfully.')),
       );
     }
-  }
-
-  void _showProUpgradeDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.surface(context),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            const Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: 28),
-            const SizedBox(width: 8),
-            Text(
-              'LOG Pro Beta',
-              style: TextStyle(
-                color: AppTheme.textPrimaryColor(context),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'LOG Pro will unlock features like custom color themes, biometric app locks, automated cloud backups, and export options.\n\nAll premium features will be unlocked for early beta testers in the next build! Thank you for testing LOG.',
-          style: TextStyle(
-            color: AppTheme.textSecondaryColor(context),
-            fontSize: 13,
-            height: 1.4,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Got It',
-              style: TextStyle(
-                color: AppTheme.primaryAccentColor(context),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   void _showComingSoonSnackBar(BuildContext context, String feature) {

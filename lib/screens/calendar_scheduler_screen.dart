@@ -5,11 +5,13 @@ import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
+import '../widgets/app_bar_icon_button.dart';
 import '../widgets/app_provider.dart';
 import '../widgets/timeline_event_card.dart';
 import '../widgets/activity_check_in_sheet.dart';
 import '../models/activity.dart';
 import '../controllers/calendar_scheduler_controller.dart';
+import 'activity_grid_screen.dart';
 
 class EventGroup {
   final List<TimelineEvent> events = [];
@@ -211,12 +213,15 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
     if (isToday) {
       final now = DateTime.now();
       targetHour = (now.hour + now.minute / 60.0) - 1.5;
-    } else if (_controller.events.isNotEmpty) {
-      final earliest = _controller.events.first;
-      targetHour = earliest.startHour - 1.0;
+    } else {
+      final timedEvents = _controller.events.where((e) => e.isTimed).toList();
+      if (timedEvents.isNotEmpty) {
+        final earliest = timedEvents.first;
+        targetHour = earliest.startHour - 1.0;
+      }
     }
 
-    final slots = _generateSlots(_controller.events);
+    final slots = _generateSlots(_controller.events.where((e) => e.isTimed).toList());
     final targetOffset = _getYOffsetForHour(targetHour, slots).clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
@@ -285,15 +290,16 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
       final end = group.endHour;
 
       if (start > lastHour) {
-        // There is an empty range before this group. Insert an empty/merged slot.
+        // There is an empty range before this group. Insert a compact merged slot.
+        final double mergedHeight = _hourHeight * 0.4;
         slots.add(TimelineSlot(
           startHour: lastHour,
           endHour: start,
           isMerged: true,
-          height: _hourHeight,
+          height: mergedHeight,
           topOffset: currentOffset,
         ));
-        currentOffset += _hourHeight;
+        currentOffset += mergedHeight;
       }
 
       // Insert the busy slot for this event group
@@ -309,13 +315,14 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
       lastHour = end;
     }
 
-    // Insert trailing empty slot if needed
+    // Insert trailing empty slot if needed (kept short to avoid dead space
+    // after the last activity's end time)
     if (lastHour < 24.0) {
       slots.add(TimelineSlot(
         startHour: lastHour,
         endHour: 24.0,
         isMerged: true,
-        height: _hourHeight,
+        height: _hourHeight * 0.35,
         topOffset: currentOffset,
       ));
     }
@@ -366,6 +373,15 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
     super.dispose();
   }
 
+  void _openActivityGrid() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ActivityGridScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppProvider<CalendarSchedulerController>(
@@ -386,34 +402,34 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
             actions: [
               if (_isMonthViewExpanded &&
                   (controller.selectedDate.month != DateTime.now().month ||
-                      controller.selectedDate.year != DateTime.now().year))
-                Padding(
-                  padding: const EdgeInsets.only(right: 16.0),
-                  child: GestureDetector(
-                    onTap: _handleTodayTap,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: AppTheme.surface(context).withValues(alpha: 0.35),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppTheme.primaryAccentColor(context).withValues(alpha: 0.4),
-                          width: 1.5,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        DateTime.now().day.toString(),
-                        style: GoogleFonts.outfit(
-                          color: AppTheme.primaryAccentColor(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      controller.selectedDate.year != DateTime.now().year)) ...[
+                GestureDetector(
+                  onTap: _handleTodayTap,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppTheme.borderColor(context),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      DateTime.now().day.toString(),
+                      style: GoogleFonts.outfit(
+                        color: AppTheme.primaryAccentColor(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
+                const HGapSm(),
+              ],
+              AppBarIconButton(
+                icon: Icons.grid_view_rounded,
+                tooltip: 'Activity Grid',
+                onTap: _openActivityGrid,
+              ),
             ],
             padding: EdgeInsets.zero,
             children: [
@@ -574,11 +590,55 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                           color: AppTheme.primaryColor,
                         ),
                       )
-                    : _buildTimelineContent(context, controller, isTodaySelected),
+                    : controller.errorMessage != null
+                        ? _buildErrorState(context, controller)
+                        : _buildTimelineContent(context, controller, isTodaySelected),
               ),
             ],
           );
         }
+      ),
+    );
+  }
+
+  Widget _buildErrorState(BuildContext context, CalendarSchedulerController controller) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off_rounded,
+              size: 40,
+              color: AppTheme.warningColor.withValues(alpha: 0.7),
+            ),
+            const VGapSm(),
+            Text(
+              'Failed to load calendar data',
+              style: AppTheme.bodyMedium.copyWith(
+                color: AppTheme.textPrimaryColor(context),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const VGapXs(),
+            Text(
+              controller.errorMessage ?? '',
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.bodySmall.copyWith(
+                color: AppTheme.textSecondaryColor(context),
+              ),
+            ),
+            const VGapMd(),
+            TextButton.icon(
+              onPressed: controller.retry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -589,25 +649,42 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
     bool isTodaySelected,
   ) {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final groups = _groupEvents(controller.events);
-    final slots = _generateSlots(controller.events);
+    final timedEvents = controller.events.where((e) => e.isTimed).toList();
+    final untimedEvents = controller.events.where((e) => !e.isTimed).toList();
+    final groups = _groupEvents(timedEvents);
+    final slots = _generateSlots(timedEvents);
     final double totalTimelineHeight = slots.isEmpty
         ? 24 * _hourHeight
         : slots.last.topOffset + slots.last.height;
+
+    final double? currentTimeTop = isTodaySelected
+        ? _getYOffsetForHour(
+            DateTime.now().hour + DateTime.now().minute / 60.0,
+            slots,
+          )
+        : null;
 
     return SingleChildScrollView(
       controller: _scrollController,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      child: Container(
-        height: totalTimelineHeight + 30.0,
-        padding: const EdgeInsets.only(top: 10, bottom: 20),
-        child: Stack(
-          children: [
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            height: totalTimelineHeight + 18.0,
+            padding: const EdgeInsets.only(top: 10, bottom: 8),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
             // Hourly grid background lines with collapsed hour ranges
             RepaintBoundary(
-              child: TimelineGridBackground(hourHeight: _hourHeight, slots: slots),
+              child: TimelineGridBackground(
+                hourHeight: _hourHeight,
+                slots: slots,
+                currentTimeTop: currentTimeTop,
+              ),
             ),
 
             // Empty state overlay if no items scheduled
@@ -689,8 +766,41 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
             // Real-time current time indicator
             if (isTodaySelected)
               CurrentTimeLineIndicator(hourHeight: _hourHeight, slots: slots),
-          ],
-        ),
+              ],
+            ),
+          ),
+          if (untimedEvents.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'UNSCHEDULED',
+                    style: AppTheme.bodySmall.copyWith(
+                      color: AppTheme.primaryAccentColor(context),
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const VGapSm(),
+                  ...List.generate(untimedEvents.length, (index) {
+                    final event = untimedEvents[index];
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: index == untimedEvents.length - 1 ? 0 : 6),
+                      child: SizedBox(
+                        height: 56,
+                        child: TimelineEventCard(
+                          event: event,
+                          onTap: () => _handleCardTap(context, controller, event),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -817,6 +927,7 @@ class WeeklyHeader extends StatelessWidget {
             isExpanded: false,
             completionFraction: controller.getCompletionFractionForDate(date),
             stars: controller.getStarsForDate(date),
+            isSkipped: controller.isDateFullySkipped(date),
             onDateSelected: onDateSelected,
           );
         }),
@@ -869,6 +980,7 @@ class WeeklyHeader extends StatelessWidget {
               isCurrentMonth: isCurrentMonth,
               completionFraction: controller.getCompletionFractionForDate(date),
               stars: controller.getStarsForDate(date),
+              isSkipped: controller.isDateFullySkipped(date),
               onDateSelected: onDateSelected,
             );
           }).toList(),
@@ -923,6 +1035,7 @@ class DateCell extends StatelessWidget {
   final bool isCurrentMonth;
   final double? completionFraction;
   final double stars;
+  final bool isSkipped;
   final ValueChanged<DateTime> onDateSelected;
 
   const DateCell({
@@ -934,6 +1047,7 @@ class DateCell extends StatelessWidget {
     this.isCurrentMonth = true,
     this.completionFraction,
     required this.stars,
+    this.isSkipped = false,
     required this.onDateSelected,
   });
 
@@ -946,8 +1060,8 @@ class DateCell extends StatelessWidget {
     final isSelected = _isSameDay(date, selectedDate);
     final isToday = _isSameDay(date, now);
     
-    // Check if expanded and date falls outside allowed range [current month - 3, current month + 1]
-    final isTapBlocked = isExpanded && () {
+    // Block dates outside the allowed range [current month - 3, current month + 1]
+    final isTapBlocked = () {
       final earliestMonth = DateTime(now.year, now.month - 3, 1);
       final latestMonth = DateTime(now.year, now.month + 1, 1);
       final dateMonthStart = DateTime(date.year, date.month, 1);
@@ -1021,9 +1135,11 @@ class DateCell extends StatelessWidget {
 
     Widget cellContent;
     if (completionFraction != null) {
-      final Color progressColor = completionFraction! >= 1.0
-          ? AppTheme.successColor
-          : AppTheme.primaryAccentColor(context);
+      final Color progressColor = isSkipped
+          ? AppTheme.warningColor
+          : (completionFraction! >= 1.0
+              ? AppTheme.successColor
+              : AppTheme.primaryAccentColor(context));
       final Color trackColor = isSelected
           ? Colors.white.withValues(alpha: 0.3)
           : AppTheme.textSecondaryColor(context).withValues(alpha: 0.1);
@@ -1071,11 +1187,13 @@ class DateCell extends StatelessWidget {
 class TimelineGridBackground extends StatelessWidget {
   final double hourHeight;
   final List<TimelineSlot> slots;
+  final double? currentTimeTop;
 
   const TimelineGridBackground({
     super.key,
     required this.hourHeight,
     required this.slots,
+    this.currentTimeTop,
   });
 
   String _formatHour(double hour) {
@@ -1095,6 +1213,9 @@ class TimelineGridBackground extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: slots.map((slot) {
+        final bool hideLabelForNowLine = currentTimeTop != null &&
+            (slot.topOffset - currentTimeTop!).abs() < 16.0;
+
         return SizedBox(
           height: slot.height,
           child: Stack(
@@ -1105,19 +1226,22 @@ class TimelineGridBackground extends StatelessWidget {
                 right: 0,
                 child: Row(
                   children: [
-                    Container(
-                      width: 60,
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 12),
-                      child: Text(
-                        _formatHour(slot.startHour),
-                        style: GoogleFonts.outfit(
-                          color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.4),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
+                    if (hideLabelForNowLine)
+                      const SizedBox(width: 60)
+                    else
+                      Container(
+                        width: 60,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Text(
+                          _formatHour(slot.startHour),
+                          style: GoogleFonts.outfit(
+                            color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.4),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
                     Expanded(
                       child: Container(
                         height: 0.5,
@@ -1208,12 +1332,19 @@ class _CurrentTimeLineIndicatorState extends State<CurrentTimeLineIndicator> {
               width: 60,
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 6),
-              child: Text(
-                _timeFormat.format(_now),
-                style: GoogleFonts.outfit(
-                  color: AppTheme.errorColor,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppTheme.background(context),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  _timeFormat.format(_now),
+                  style: GoogleFonts.outfit(
+                    color: AppTheme.errorColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
