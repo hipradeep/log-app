@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:log/core/core_ui.dart';
 
@@ -713,7 +713,7 @@ class _PresetDurationBottomSheetState extends State<_PresetDurationBottomSheet> 
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.zero,
-                      side: const BorderSide(color: AppTheme.errorColor),
+                      side: BorderSide(color: AppTheme.errorColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -722,7 +722,7 @@ class _PresetDurationBottomSheetState extends State<_PresetDurationBottomSheet> 
                       Navigator.pop(context);
                       widget.onDelete!();
                     },
-                    child: const Icon(
+                    child: Icon(
                       Icons.delete_outline_rounded,
                       color: AppTheme.errorColor,
                       size: 20,

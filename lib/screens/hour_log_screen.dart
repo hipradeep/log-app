@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../controllers/hour_log_controller.dart';
 import '../models/hour_log_entry.dart';
 import '../services/app_usage_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_bar_icon_button.dart';
 import '../widgets/app_provider.dart';
 import '../widgets/app_spacers.dart';

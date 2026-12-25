@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:log/core/core_ui.dart';
@@ -138,11 +138,11 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
+            child: Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.bold)),
+            child: Text('Delete', style: TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -152,7 +152,7 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
       await _budgetService.deleteBudget(widget.existingBudget!.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Budget deleted successfully.'),
             backgroundColor: AppTheme.errorColor,
           ),
@@ -239,7 +239,7 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Budget updated successfully.'),
               backgroundColor: AppTheme.successColor,
             ),
@@ -262,7 +262,7 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
       if (name.isEmpty || categoryName.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Please enter both budget name and category.'),
               backgroundColor: AppTheme.errorColor,
             ),
@@ -793,7 +793,7 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
                           ),
                           Text(
                             '${(_alertThreshold * 100).round()}%',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppTheme.warningColor,
                               fontWeight: FontWeight.w600,
                               fontSize: 12,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/activity.dart';
 import '../models/day_plan_item.dart';
 import '../screens/manage_labels_screen.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 class ActivityChip extends StatefulWidget {
   final Activity activity;

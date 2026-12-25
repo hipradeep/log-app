@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_icons.dart';
 import 'app_spacers.dart';
 
@@ -67,7 +67,7 @@ class SessionDetailCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const IconSm(Icons.access_time, color: AppTheme.textMuted),
+                IconSm(Icons.access_time, color: AppTheme.textMuted),
                 const VGapXs(),
                 Text(
                   session['time'] ?? session['startTime'] ?? '--:--',

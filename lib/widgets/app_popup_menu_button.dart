@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 
 class AppPopupMenuButton extends StatelessWidget {
@@ -18,8 +18,11 @@ class AppPopupMenuButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       color: AppTheme.surface(context),
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.smallBorderRadius),
+        borderRadius: AppRadius.inputRadius,
+        side: BorderSide(color: AppTheme.borderColor(context), width: 1),
       ),
       onSelected: onSelected,
       itemBuilder: itemBuilder,
@@ -28,7 +31,7 @@ class AppPopupMenuButton extends StatelessWidget {
         color: Colors.transparent,
         child: Icon(
           Icons.more_vert,
-          color: AppTheme.textPrimaryColor(context),
+          color: AppTheme.textSecondaryColor(context),
           size: 20,
         ),
       ),

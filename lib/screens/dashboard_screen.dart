@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../utils/responsive.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/glow_blob.dart';
@@ -298,7 +298,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               child: Text(
                 'Failed to load dashboard:\n${controller.errorMessage}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.errorColor),
+                style: TextStyle(color: AppTheme.errorColor),
               ),
             ),
           ),
@@ -845,7 +845,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.double_arrow_rounded,
                                   color: AppTheme.warningColor,
                                   size: 12,
@@ -881,7 +881,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.undo_rounded,
                                   color: AppTheme.successColor,
                                   size: 12,

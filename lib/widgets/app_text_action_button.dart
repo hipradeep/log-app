@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 class AppTextActionButton extends StatelessWidget {
   final String label;
@@ -22,10 +22,8 @@ class AppTextActionButton extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyles.buttonLabel.copyWith(
           color: AppTheme.primaryAccentColor(context),
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
         ),
       ),
     );

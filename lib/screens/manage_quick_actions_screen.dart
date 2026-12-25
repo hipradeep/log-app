@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_spacers.dart';
 import '../services/cache_service.dart';
@@ -183,7 +183,7 @@ class _ManageQuickActionsScreenState extends State<ManageQuickActionsScreen> {
                                     if (!val && _enabledActions.length <= 1) {
                                       ScaffoldMessenger.of(context).clearSnackBars();
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
+                                        SnackBar(
                                           content: Text('At least one quick action must be enabled.'),
                                           backgroundColor: AppTheme.warningColor,
                                         ),

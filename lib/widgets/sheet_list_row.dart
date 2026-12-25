@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 
 class SheetListRow extends StatelessWidget {
@@ -59,7 +59,7 @@ class SheetListRow extends StatelessWidget {
                 tooltip: 'Delete',
                 onPressed: onDelete,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(
+                icon: Icon(
                   Icons.delete_outline_rounded,
                   size: 20,
                   color: AppTheme.errorColor,

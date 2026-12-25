@@ -7,7 +7,7 @@ import '../models/activity.dart';
 import '../models/check_in.dart';
 import '../services/activity_service.dart';
 import '../services/service_locator.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_bar_icon_button.dart';
@@ -762,7 +762,7 @@ class _CircularFillCell extends StatelessWidget {
                   color: AppTheme.selectedChipTextColor(context),
                 )
               : (isSkipped && clampedCompleted == 0
-                  ? const Icon(
+                  ? Icon(
                       Icons.remove_rounded,
                       size: 12,
                       color: AppTheme.warningColor,

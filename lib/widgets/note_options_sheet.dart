@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:log/core/core_ui.dart';
 import '../models/note_color.dart';
@@ -86,7 +86,7 @@ class _NoteOptionsSheetState extends State<NoteOptionsSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
+            child: Text(
               'DELETE',
               style: TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.bold),
             ),

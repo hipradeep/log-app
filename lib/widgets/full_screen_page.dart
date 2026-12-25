@@ -1,6 +1,5 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../utils/responsive.dart';
 import '../overlay/global_overlay_registry.dart';
 import 'app_spacers.dart';
@@ -25,6 +24,7 @@ class FullScreenPage extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final PageAlignment alignment;
   final String? title;
+  final TextStyle? titleStyle;
   final bool showBackButton;
   final VoidCallback? onBackPress;
   final List<Widget>? backgroundWidgets;
@@ -44,6 +44,7 @@ class FullScreenPage extends StatelessWidget {
     this.padding = AppTheme.defaultScreenPadding,
     this.alignment = PageAlignment.topLeft,
     this.title,
+    this.titleStyle,
     this.showBackButton = false,
     this.onBackPress,
     this.backgroundWidgets,
@@ -116,75 +117,75 @@ class FullScreenPage extends StatelessWidget {
     final hasDrawer = Scaffold.maybeOf(context)?.hasDrawer ?? false;
     if (title == null && !showBackButton && leading == null && !hasDrawer && (actions == null || actions!.isEmpty)) return const SizedBox.shrink();
 
-    return ClipRRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            border: Border(
-              bottom: BorderSide(
-                color: AppTheme.borderColor(context),
-                width: 1,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.background(context),
+        border: Border(
+          bottom: BorderSide(
+            color: AppTheme.borderColor(context),
+            width: AppDimensions.borderWidth,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            if (leading != null)
+              leading!
+            else if (showBackButton)
+              GestureDetector(
+                onTap: onBackPress ?? () => Navigator.pop(context),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryContainerColor(context),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: AppTheme.primaryAccentColor(context),
+                    size: AppDimensions.iconSm,
+                  ),
+                ),
+              )
+            else if (hasDrawer)
+              GestureDetector(
+                onTap: () => Scaffold.of(context).openDrawer(),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  color: Colors.transparent,
+                  child: Icon(
+                    Icons.menu_rounded,
+                    color: AppTheme.headingTextColor(context),
+                    size: 24,
+                  ),
+                ),
               ),
-            ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: Row(
-              children: [
-                if (leading != null)
-                  leading!
-                else if (showBackButton)
-                  GestureDetector(
-                    onTap: onBackPress ?? () => Navigator.pop(context),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppTheme.borderColor(context),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: Theme.of(context).iconTheme.color,
-                        size: 17,
-                      ),
-                    ),
-                  )
-                else if (hasDrawer)
-                  GestureDetector(
-                    onTap: () => Scaffold.of(context).openDrawer(),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      color: Colors.transparent,
-                      child: Icon(
-                        Icons.menu_rounded,
-                        color: Theme.of(context).iconTheme.color,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-                if ((leading != null || showBackButton || hasDrawer) && title != null) const HGapMd(),
-                if (title != null)
-                  Expanded(
-                    child: Text(
-                      title!,
-                      style: AppTheme.headingSmall.copyWith(fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                if (actions != null)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: actions!,
-                  ),
-              ],
-            ),
-          ),
+            if ((leading != null || showBackButton || hasDrawer) &&
+                title != null)
+              const HGapMd(),
+            if (title != null)
+              Expanded(
+                child: Text(
+                  title!,
+                  style: titleStyle ?? AppTextStyles.heading1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            if (actions != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: actions!,
+              ),
+          ],
         ),
       ),
     );

@@ -4,7 +4,7 @@ import '../controllers/udhar_controller.dart';
 import '../models/contact.dart';
 import '../models/udhar_entry.dart';
 import '../services/cache_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../utils/format_utils.dart';
 import 'app_spacers.dart';
 import 'app_toast.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../models/activity.dart';
 import '../models/check_in.dart';
 import '../models/task.dart';
@@ -48,7 +48,7 @@ class _DashboardSummaryCardState extends State<DashboardSummaryCard> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.playlist_add_check_rounded, color: AppTheme.textSecondary, size: 28),
+            Icon(Icons.playlist_add_check_rounded, color: AppTheme.textSecondary, size: 28),
             const HGapMd(),
             Expanded(
               child: Column(

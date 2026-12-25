@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/note_entity.dart';
 import '../services/note_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 class StickyNoteReminderDialog extends StatefulWidget {
   final List<NoteEntity> reminders;

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
@@ -811,7 +811,7 @@ class _FocusControls extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Session Completed! Ã°Å¸Å½â€°',
+            'Session Completed! 🎉',
             style: TextStyle(
               color: AppTheme.textPrimaryColor(context),
               fontWeight: FontWeight.bold,
@@ -856,7 +856,7 @@ class _FocusControls extends StatelessWidget {
                       foregroundColor: AppTheme.errorColor,
                       elevation: 0,
                       shape: const StadiumBorder(),
-                      side: const BorderSide(
+                      side: BorderSide(
                         color: AppTheme.errorColor,
                         width: 1,
                       ),

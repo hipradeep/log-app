@@ -5,7 +5,7 @@ import '../models/budget.dart';
 import '../models/water_log_entry.dart';
 import '../models/fasting_entry.dart';
 import '../models/hour_log_entry.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../screens/activity_grid_screen.dart';
 import '../screens/day_planner_screen.dart';
 import '../screens/fasting_screen.dart';

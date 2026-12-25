@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../controllers/day_planner_controller.dart';
 import '../models/activity.dart';
 import '../models/day_plan_item.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import 'manage_labels_screen.dart';
@@ -379,7 +379,7 @@ class _DraggableDueTile extends StatelessWidget {
                     color: AppTheme.warningColor.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Due',
                     style: TextStyle(
                       color: AppTheme.warningColor,

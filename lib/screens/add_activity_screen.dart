@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import '../models/activity.dart';
@@ -181,7 +181,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
 
     if (_trackingType == 'multiple' && _subTasks.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('At least one recurring task is required for Multiple activities.'),
           backgroundColor: AppTheme.errorColor,
         ),

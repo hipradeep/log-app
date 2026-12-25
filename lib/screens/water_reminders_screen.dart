@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../controllers/water_log_controller.dart';
 import '../models/water_log_entry.dart';
 import '../services/notification_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 
@@ -266,7 +266,7 @@ class WaterRemindersScreen extends StatelessWidget {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline_rounded,
                                 color: AppTheme.errorColor,
                                 size: 18,
@@ -287,7 +287,7 @@ class WaterRemindersScreen extends StatelessWidget {
                 borderColor: AppTheme.warningColor.withValues(alpha: 0.3),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
                       color: AppTheme.warningColor,
                       size: 18,

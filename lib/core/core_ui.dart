@@ -1,5 +1,5 @@
-
-export '../theme/app_theme.dart';
+﻿
+export 'theme/app_theme.dart';
 export '../widgets/app_spacers.dart';
 export '../widgets/app_provider.dart';
 export '../widgets/full_screen_page.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
@@ -263,7 +263,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
     if (_selectedBudgetId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please select or create a budget category first'),
           backgroundColor: AppTheme.errorColor,
         ),
@@ -287,7 +287,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     }
     if (_selectedTagIndex == null || _expenseTags.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please select an expense tag'),
           backgroundColor: AppTheme.errorColor,
         ),
@@ -296,7 +296,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     }
     if (amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please enter a valid amount'),
           backgroundColor: AppTheme.errorColor,
         ),
@@ -337,7 +337,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Transaction validated successfully'),
               backgroundColor: AppTheme.successColor,
             ),
@@ -388,7 +388,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
       await _budgetService.deleteTransaction(widget.existingTransaction!.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Transaction deleted/ignored'),
             backgroundColor: AppTheme.successColor,
           ),
@@ -848,7 +848,7 @@ class _RawBodyCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: AppTheme.warningColor, size: 14),
+              Icon(Icons.auto_awesome, color: AppTheme.warningColor, size: 14),
               const SizedBox(width: 6),
               Text(
                 'Auto-Intercepted Notification Body',

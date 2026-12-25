@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:log/core/core_ui.dart';
 import '../models/budget.dart';
@@ -51,7 +51,7 @@ class TransactionDetailScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete', style: TextStyle(color: AppTheme.errorColor)),
+            child: Text('Delete', style: TextStyle(color: AppTheme.errorColor)),
           ),
         ],
       ),
@@ -82,7 +82,7 @@ class TransactionDetailScreen extends StatelessWidget {
           onPressed: () => _editTransaction(context),
         ),
         IconButton(
-          icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor, size: 20),
+          icon: Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor, size: 20),
           tooltip: 'Delete',
           onPressed: () => _deleteTransaction(context),
         ),

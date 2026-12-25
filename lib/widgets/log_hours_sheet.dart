@@ -5,7 +5,7 @@ import '../screens/manage_labels_screen.dart';
 import '../services/cache_service.dart';
 import '../services/hour_log_service.dart';
 import '../services/service_locator.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_action_buttons.dart';
 import 'app_spacers.dart';
 import 'app_title_input.dart';
@@ -316,7 +316,7 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
+            child: Text(
               'Delete',
               style: TextStyle(color: AppTheme.errorColor),
             ),

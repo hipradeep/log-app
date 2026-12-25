@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/cache_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import 'main_navigation_screen.dart';

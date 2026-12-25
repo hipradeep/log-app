@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_spacers.dart';
 import '../services/notification_service.dart';
@@ -127,7 +127,7 @@ class _ManageNotificationScreenState extends State<ManageNotificationScreen>
                   );
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text('Test notification triggered instantly!'),
                       backgroundColor: AppTheme.successColor,
                     ),
@@ -150,7 +150,7 @@ class _ManageNotificationScreenState extends State<ManageNotificationScreen>
                   );
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text('Test notification scheduled for 10 seconds from now!'),
                       backgroundColor: AppTheme.successColor,
                     ),
@@ -171,7 +171,7 @@ class _ManageNotificationScreenState extends State<ManageNotificationScreen>
                   );
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text('Running timer notification shown - try pause/play!'),
                       backgroundColor: AppTheme.successColor,
                     ),
@@ -188,7 +188,7 @@ class _ManageNotificationScreenState extends State<ManageNotificationScreen>
                   await NotificationService.dismissSessionTimerNotification();
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text('Timer notification dismissed.'),
                       backgroundColor: AppTheme.successColor,
                     ),

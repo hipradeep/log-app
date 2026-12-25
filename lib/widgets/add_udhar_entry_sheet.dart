@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../controllers/udhar_controller.dart';
 import '../models/contact.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../utils/format_utils.dart';
 import 'app_spacers.dart';
 import 'app_toast.dart';

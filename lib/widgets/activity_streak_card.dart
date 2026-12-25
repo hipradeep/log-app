@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
-import 'app_spacers.dart';
+import '../core/theme/app_theme.dart';
 import '../models/activity.dart';
 import '../models/check_in.dart';
 import '../models/task.dart';
@@ -39,88 +38,113 @@ class ActivityStreakCard extends StatelessWidget {
     final weekStart = ref.subtract(Duration(days: daysFromSunday));
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface(context).withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.borderColor(context),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppDimensions.cardPadding),
+      decoration: AppComponents.cardDecoration(context),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Left: Longest Streak
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.local_fire_department_rounded,
+                        size: AppDimensions.iconSm,
+                        color: AppTheme.warningColor,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        '$longestStreak',
+                        style: AppTextStyles.heading1.copyWith(
+                          color: AppTheme.headingTextColor(context),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        longestStreak == 1 ? 'day' : 'days',
+                        style: AppTextStyles.label,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Longest Streak',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption,
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: AppDimensions.borderWidth,
+              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              color: AppColors.divider(context),
+            ),
+            // Right: Current Streak + weekly progress
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        '$currentStreak',
+                        style: AppTextStyles.heading1.copyWith(
+                          color: AppTheme.primaryAccentColor(context),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        currentStreak == 1 ? 'day' : 'days',
+                        style: AppTextStyles.label,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text('Current Streak', style: AppTextStyles.caption),
+                  const SizedBox(height: AppSpacing.md),
+                  Builder(
+                    builder: (context) {
+                      final skippedDays = buildSkippedDaysSet(checkIns);
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: List.generate(7, (index) {
+                          final date = weekStart.add(Duration(days: index));
+                          final isToday = date == today;
+                          final key = _dateKey(date);
+                          final isSkipped =
+                              !date.isAfter(today) && skippedDays.contains(key);
+                          final progress = date.isAfter(today)
+                              ? 0.0
+                              : (dailyProgress[key] ?? 0.0);
+                          return Expanded(
+                            child: _WeekDayRing(
+                              label: _weekLetters[index],
+                              progress: progress,
+                              isToday: isToday,
+                              isSkipped: isSkipped,
+                            ),
+                          );
+                        }),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
-      child: Row(
-        children: [
-          // Left: Flame + Longest Streak
-          SizedBox(
-            width: 84,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                StreakFlameBadge(days: longestStreak),
-                const VGapXs(),
-                Text(
-                  'LONGEST STREAK',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppTheme.textSecondaryColor(context),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 76,
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            color: AppTheme.borderColor(context).withValues(alpha: 0.5),
-          ),
-          // Right: Current streak + 7-day circular rings
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$currentStreak ${currentStreak == 1 ? 'day' : 'days'} streak',
-                  style: TextStyle(
-                    color: AppTheme.primaryAccentColor(context),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const VGapMd(),
-                Builder(
-                  builder: (context) {
-                    final skippedDays = buildSkippedDaysSet(checkIns);
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(7, (index) {
-                        final date = weekStart.add(Duration(days: index));
-                        final isToday = date == today;
-                        final key = _dateKey(date);
-                        final isSkipped =
-                            !date.isAfter(today) && skippedDays.contains(key);
-                        final progress = date.isAfter(today)
-                            ? 0.0
-                            : (dailyProgress[key] ?? 0.0);
-                        return Expanded(
-                          child: _WeekDayRing(
-                            label: _weekLetters[index],
-                            progress: progress,
-                            isToday: isToday,
-                            isSkipped: isSkipped,
-                          ),
-                        );
-                      }),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -275,85 +299,6 @@ class ActivityStreakCard extends StatelessWidget {
   }
 }
 
-class StreakFlameBadge extends StatelessWidget {
-  final int days;
-
-  const StreakFlameBadge({super.key, required this.days});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 54,
-      height: 62,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(54, 62),
-            painter: _FlamePainter(color: AppTheme.primaryColor),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$days',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    height: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  days == 1 ? 'DAY' : 'DAYS',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FlamePainter extends CustomPainter {
-  final Color color;
-
-  const _FlamePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()
-      ..moveTo(w * 0.50, 0)
-      ..cubicTo(w * 0.56, h * 0.14, w * 0.72, h * 0.22, w * 0.78, h * 0.36)
-      ..cubicTo(w * 0.84, h * 0.28, w * 0.88, h * 0.24, w * 0.89, h * 0.22)
-      ..cubicTo(w * 0.96, h * 0.38, w * 1.00, h * 0.58, w * 0.92, h * 0.76)
-      ..cubicTo(w * 0.84, h * 0.93, w * 0.68, h * 1.00, w * 0.50, h * 1.00)
-      ..cubicTo(w * 0.30, h * 1.00, w * 0.14, h * 0.92, w * 0.06, h * 0.74)
-      ..cubicTo(w * -0.02, h * 0.54, w * 0.06, h * 0.32, w * 0.20, h * 0.20)
-      ..cubicTo(w * 0.19, h * 0.29, w * 0.23, h * 0.35, w * 0.27, h * 0.38)
-      ..cubicTo(w * 0.31, h * 0.22, w * 0.40, h * 0.10, w * 0.50, 0)
-      ..close();
-
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _FlamePainter oldDelegate) => oldDelegate.color != color;
-}
-
 class _WeekDayRing extends StatelessWidget {
   final String label;
   final double progress;
@@ -369,28 +314,28 @@ class _WeekDayRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseBorder = AppTheme.borderColor(context);
+    final fallbackTrack = AppColors.divider(context);
     final isComplete = progress >= 1.0;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 22,
-          height: 22,
+          width: 20,
+          height: 20,
           child: isComplete
               ? Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppTheme.primaryColor,
-                      width: 1.7,
+                      color: AppTheme.successColor,
+                      width: 1.5,
                     ),
                   ),
                   child: Icon(
                     Icons.check_rounded,
-                    size: 13,
-                    color: AppTheme.primaryColor,
+                    size: 12,
+                    color: AppTheme.successColor,
                   ),
                 )
               : isSkipped
@@ -400,31 +345,30 @@ class _WeekDayRing extends StatelessWidget {
                         color: AppTheme.warningColor.withValues(alpha: 0.16),
                         border: Border.all(
                           color: AppTheme.warningColor,
-                          width: 1.7,
+                          width: 1.5,
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.double_arrow_rounded,
-                        size: 12,
+                        size: 11,
                         color: AppTheme.warningColor,
                       ),
                     )
                   : CustomPaint(
                       painter: _RingProgressPainter(
                         progress: progress.clamp(0.0, 1.0),
-                        trackColor: baseBorder,
-                        progressColor: AppTheme.primaryColor,
+                        trackColor: fallbackTrack,
+                        progressColor: AppTheme.primaryAccentColor(context),
                       ),
                     ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
+          style: AppTextStyles.caption.copyWith(
+            fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
             color: isToday
-                ? AppTheme.textPrimaryColor(context)
+                ? AppTheme.primaryAccentColor(context)
                 : AppTheme.textSecondaryColor(context),
           ),
         ),

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_bar_icon_button.dart';
@@ -1351,7 +1351,7 @@ class _CurrentTimeLineIndicatorState extends State<CurrentTimeLineIndicator> {
             Container(
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppTheme.errorColor,
                 shape: BoxShape.circle,
               ),

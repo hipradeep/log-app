@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 
 class RestartActivitySheet extends StatefulWidget {

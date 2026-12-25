@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../controllers/calendar_scheduler_controller.dart';
 
 class DiagonalStripesPainter extends CustomPainter {

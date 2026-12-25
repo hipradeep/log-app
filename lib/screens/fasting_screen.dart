@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../controllers/fasting_controller.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_provider.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/app_toast.dart';

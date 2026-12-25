@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+
+import 'app_colors.dart';
+import 'app_dimensions.dart';
+import 'app_radius.dart';
+import 'app_spacing.dart';
+import 'app_typography.dart';
+
+/// Reusable Lavender Soft UI component styles.
+class AppComponents {
+  AppComponents._();
+
+  /// Standard card: surface fill, 1dp semantic border, 18dp radius, minimal shadow.
+  static BoxDecoration cardDecoration(BuildContext context) {
+    final bool dark = AppColors.isDarkMode(context);
+    return BoxDecoration(
+      color: AppColors.surface(context),
+      borderRadius: AppRadius.cardRadius,
+      border: Border.all(
+        color: dark
+            ? AppColors.darkPrimaryBorder
+            : AppColors.lightPrimaryBorder,
+        width: AppDimensions.borderWidth,
+      ),
+      boxShadow: dark
+          ? const []
+          : [
+              BoxShadow(
+                color: AppColors.lightHeading.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+    );
+  }
+
+  /// Large card: 24dp radius, same border surface language as [cardDecoration].
+  static BoxDecoration largeCardDecoration(BuildContext context) {
+    return cardDecoration(context).copyWith(
+      borderRadius: AppRadius.largeCardRadius,
+    );
+  }
+
+  /// Icon container: soft selected background with rounded corners.
+  static BoxDecoration iconContainerDecoration(
+    BuildContext context, {
+    Color? color,
+  }) {
+    final Color fill = color ?? AppColors.primaryContainerColor(context);
+    return BoxDecoration(
+      color: fill,
+      borderRadius: AppRadius.iconContainerRadius,
+    );
+  }
+
+  /// Pill badge following contextual semantic colors.
+  static BoxDecoration badgeDecoration(
+    BuildContext context, {
+    required Color color,
+  }) {
+    return BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: AppRadius.pillRadius,
+      border: Border.all(
+        color: color.withValues(alpha: 0.3),
+        width: AppDimensions.borderWidth,
+      ),
+    );
+  }
+
+  /// Section header with optional leading icon and trailing widget.
+  static Widget sectionHeader(
+    BuildContext context, {
+    required String title,
+    IconData? icon,
+    Widget? trailing,
+  }) {
+    return Row(
+      children: [
+        if (icon != null) ...[
+          Icon(
+            icon,
+            size: AppDimensions.iconSm,
+            color: AppColors.primaryAccentColor(context),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+        Expanded(
+          child: Text(
+            title,
+            style: AppTextStyles.heading3.copyWith(
+              color: AppColors.headingTextColor(context),
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+
+  /// Pill badge using global radius, height, and typography tokens.
+  static Widget pillBadge({
+    required String label,
+    required Color backgroundColor,
+    required Color foregroundColor,
+    Color? borderColor,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(
+        minHeight: AppDimensions.badgeHeight,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: AppRadius.pillRadius,
+        border: borderColor == null
+            ? null
+            : Border.all(
+                color: borderColor,
+                width: AppDimensions.borderWidth,
+              ),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.label.copyWith(
+          color: foregroundColor,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  /// Global input decoration for text fields.
+  static InputDecoration inputDecoration(
+    BuildContext context, {
+    String? hintText,
+    String? labelText,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+    String? errorText,
+    bool enabled = true,
+  }) {
+    final bool dark = AppColors.isDarkMode(context);
+    final Color border = dark
+        ? AppColors.darkPrimaryBorder
+        : AppColors.lightPrimaryBorder;
+    final Color focused = AppColors.primaryAccentColor(context);
+    final Color surface = AppColors.inputBackgroundColorOf(context);
+    final OutlineInputBorder baseBorder = OutlineInputBorder(
+      borderRadius: AppRadius.inputRadius,
+      borderSide: BorderSide(color: border, width: AppDimensions.borderWidth),
+    );
+    return InputDecoration(
+      hintText: hintText,
+      labelText: labelText,
+      errorText: errorText,
+      filled: true,
+      fillColor: surface,
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
+      prefixIconColor: AppColors.textSecondaryColor(context),
+      suffixIconColor: AppColors.textSecondaryColor(context),
+      hintStyle: AppTextStyles.bodyMedium.copyWith(
+        color: AppColors.textSecondaryColor(context).withValues(alpha: 0.65),
+        fontWeight: FontWeight.w400,
+      ),
+      labelStyle: AppTextStyles.label.copyWith(
+        color: AppColors.textSecondaryColor(context),
+      ),
+      floatingLabelStyle: AppTextStyles.label.copyWith(color: focused),
+      errorStyle: AppTextStyles.caption.copyWith(
+        color: AppColors.errorColor,
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 16,
+      ),
+      border: baseBorder,
+      enabledBorder: enabled
+          ? baseBorder
+          : baseBorder.copyWith(
+              borderSide: BorderSide(
+                color: border.withValues(alpha: 0.5),
+                width: AppDimensions.borderWidth,
+              ),
+            ),
+      disabledBorder: baseBorder.copyWith(
+        borderSide: BorderSide(
+          color: border.withValues(alpha: 0.5),
+          width: AppDimensions.borderWidth,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: AppRadius.inputRadius,
+        borderSide: BorderSide(
+          color: focused,
+          width: AppDimensions.focusedBorderWidth,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.inputRadius,
+        borderSide: BorderSide(
+          color: AppColors.errorColor,
+          width: AppDimensions.borderWidth,
+        ),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.inputRadius,
+        borderSide: BorderSide(
+          color: AppColors.errorColor,
+          width: AppDimensions.focusedBorderWidth,
+        ),
+      ),
+    );
+  }
+
+  /// Primary button style (Primary background, white text, 24dp radius).
+  static ButtonStyle primaryButtonStyle({Brightness brightness = Brightness.light}) {
+    final bool dark = brightness == Brightness.dark;
+    final Color primary = dark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final Color primaryDark =
+        dark ? AppColors.darkPrimaryDark : AppColors.lightPrimaryDark;
+    return ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return (dark
+                  ? AppColors.darkDisabledText
+                  : AppColors.lightDisabledText)
+              .withValues(alpha: 0.4);
+        }
+        if (states.contains(WidgetState.pressed)) return primaryDark;
+        return primary;
+      }),
+      foregroundColor: const WidgetStatePropertyAll(Colors.white),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      elevation: const WidgetStatePropertyAll(0),
+      shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+      minimumSize: const WidgetStatePropertyAll(
+        Size(0, AppDimensions.primaryButtonHeight),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        AppTextStyles.buttonLabel.copyWith(color: Colors.white),
+      ),
+    );
+  }
+
+  /// Secondary button style (Primary Light background, Primary text).
+  static ButtonStyle secondaryButtonStyle({Brightness brightness = Brightness.light}) {
+    final bool dark = brightness == Brightness.dark;
+    final Color primary = dark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final Color container =
+        dark ? AppColors.darkPrimaryLight : AppColors.lightPrimaryLight;
+    return ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return (dark
+                  ? AppColors.darkDisabledText
+                  : AppColors.lightDisabledText)
+              .withValues(alpha: 0.3);
+        }
+        return container;
+      }),
+      foregroundColor: WidgetStatePropertyAll(primary),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      elevation: const WidgetStatePropertyAll(0),
+      shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+      minimumSize: const WidgetStatePropertyAll(
+        Size(0, AppDimensions.secondaryButtonHeight),
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: AppRadius.buttonRadius),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        AppTextStyles.buttonLabel.copyWith(color: primary),
+      ),
+    );
+  }
+}

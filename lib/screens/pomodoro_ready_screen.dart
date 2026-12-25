@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
@@ -718,7 +718,7 @@ class _WeeklyStreakCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.local_fire_department_rounded,
                     size: 16,
                     color: AppTheme.successColor,
@@ -786,7 +786,7 @@ class _WeeklyStreakCard extends StatelessWidget {
                           ),
                         ),
                         child: isCompleted
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
                                 size: 16,
                                 color: AppTheme.successColor,

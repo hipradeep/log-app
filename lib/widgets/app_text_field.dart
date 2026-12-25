@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 class AppTextField extends StatelessWidget {
   final TextEditingController? controller;
@@ -35,26 +35,18 @@ class AppTextField extends StatelessWidget {
       onTap: onTap,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
-      style: const TextStyle(color: Colors.white, fontSize: 13),
+      style: AppTextStyles.bodyMedium.copyWith(
+        color: AppTheme.textPrimaryColor(context),
+      ),
       onSubmitted: onSubmitted,
-      decoration: InputDecoration(
+      decoration: AppComponents.inputDecoration(
+        context,
         hintText: hintText,
-        hintStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.02),
+      ).copyWith(
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: AppTheme.primaryColor),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
         ),
       ),
     );

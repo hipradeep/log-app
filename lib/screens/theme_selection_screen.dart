@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import '../controllers/theme_controller.dart';
@@ -16,31 +16,31 @@ class ThemeSelectionScreen extends StatelessWidget {
       ThemeOption(
         type: AppThemeType.system,
         name: 'System Default',
-        description: 'Syncs automatically with your device settings.',
-        primary: AppTheme.primaryColor,
-        secondary: AppTheme.secondaryColor,
-        background: AppTheme.isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF6FF),
-        surface: AppTheme.isDark ? const Color(0xFF1E293B) : const Color(0xFFFFFFFF),
+        description: 'Follows your device light or dark setting.',
+        primary: AppColors.primaryColor,
+        secondary: AppColors.primaryDark,
+        background: AppColors.backgroundColor,
+        surface: AppColors.surfaceColor,
         isDark: AppTheme.isDark,
       ),
       ThemeOption(
         type: AppThemeType.dark,
-        name: 'Classic Dark',
-        description: 'Sleek slate dark theme, gentle on the eyes.',
-        primary: const Color(0xFF8B5CF6),
-        secondary: const Color(0xFF3B82F6),
-        background: const Color(0xFF0F172A),
-        surface: const Color(0xFF1E293B),
+        name: 'Lavender Dark',
+        description: 'Soft lavender accents on deep midnight surfaces.',
+        primary: AppColors.darkPrimary,
+        secondary: AppColors.darkPrimaryDark,
+        background: AppColors.darkBackground,
+        surface: AppColors.darkSurface,
         isDark: true,
       ),
       ThemeOption(
         type: AppThemeType.light,
-        name: 'Classic Light',
-        description: 'Clean and bright aesthetic with high readability.',
-        primary: const Color(0xFF8B5CF6),
-        secondary: const Color(0xFF3B82F6),
-        background: const Color(0xFFEFF6FF),
-        surface: const Color(0xFFFFFFFF),
+        name: 'Lavender Light',
+        description: 'Gentle lavender tones on airy light surfaces.',
+        primary: AppColors.lightPrimary,
+        secondary: AppColors.lightPrimaryDark,
+        background: AppColors.lightBackground,
+        surface: AppColors.lightSurface,
         isDark: false,
       ),
     ];
@@ -53,12 +53,12 @@ class ThemeSelectionScreen extends StatelessWidget {
         const VGapMd(),
         Padding(
           padding: EdgeInsets.zero,
-          child: Text(
+          child:           Text(
             'CHOOSE YOUR STYLE',
-            style: AppTheme.bodySmall.copyWith(
+            style: AppTheme.label.copyWith(
               color: AppTheme.primaryAccentColor(context),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
             ),
           ),
         ),
@@ -66,8 +66,8 @@ class ThemeSelectionScreen extends StatelessWidget {
         Padding(
           padding: EdgeInsets.zero,
           child: Text(
-            'Personalize your workspace with one of our premium, handcrafted themes.',
-            style: AppTheme.bodyMedium.copyWith(
+            'Personalize your workspace. Both themes share the same typography, spacing, and layout.',
+            style: AppTheme.bodyRegular.copyWith(
               color: AppTheme.textSecondaryColor(context),
             ),
           ),
@@ -132,10 +132,8 @@ class ThemeCard extends StatelessWidget {
     final activeColor = AppTheme.primaryAccentColor(context);
     
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface(context).withValues(alpha: isSelected ? 0.3 : 0.15),
-        borderRadius: BorderRadius.circular(AppTheme.defaultBorderRadius),
+      margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+      decoration: AppComponents.cardDecoration(context).copyWith(
         border: Border.all(
           color: isSelected ? activeColor : AppTheme.borderColor(context),
           width: isSelected ? 2.0 : 1.0,
@@ -157,10 +155,7 @@ class ThemeCard extends StatelessWidget {
                         children: [
                           Text(
                             option.name,
-                            style: AppTheme.headingSmall.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                            style: AppTheme.heading3,
                           ),
                           const HGapSm(),
                           if (isSelected)
@@ -170,7 +165,7 @@ class ThemeCard extends StatelessWidget {
                       const VGapXs(),
                       Text(
                         option.description,
-                        style: AppTheme.bodySmall.copyWith(
+                        style: AppTheme.bodyRegular.copyWith(
                           color: AppTheme.textSecondaryColor(context),
                         ),
                       ),
@@ -178,7 +173,7 @@ class ThemeCard extends StatelessWidget {
                   ),
                 ),
                 const HGapMd(),
-                _buildPalettePreview(),
+                _buildPalettePreview(context),
               ],
             ),
           ),
@@ -187,15 +182,15 @@ class ThemeCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPalettePreview() {
+  Widget _buildPalettePreview(BuildContext context) {
     return Container(
       width: 80,
       height: 48,
       decoration: BoxDecoration(
         color: option.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.inputRadius,
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: AppTheme.borderColor(context),
           width: 1,
         ),
       ),

@@ -114,37 +114,49 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final ThemeController _themeController;
+
+  Brightness get _platformBrightness =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness;
+
+  Brightness get _resolvedBrightness {
+    switch (_themeController.themeMode) {
+      case ThemeMode.dark:
+        return Brightness.dark;
+      case ThemeMode.light:
+        return Brightness.light;
+      case ThemeMode.system:
+        return _platformBrightness;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _themeController = ThemeController();
     _themeController.addListener(_onThemeChanged);
-    _applySystemUiStyle(
-      isDark: WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-          Brightness.dark,
-    );
+    _applySystemUiStyle(isDark: _resolvedBrightness == Brightness.dark);
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    _onThemeChanged();
   }
 
   void _onThemeChanged() {
-    final bool resolvedDark;
-    if (_themeController.themeMode == ThemeMode.system) {
-      resolvedDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
-    } else {
-      resolvedDark = _themeController.isDark;
-    }
-    _applySystemUiStyle(isDark: resolvedDark);
-    setState(() {});
+    _applySystemUiStyle(isDark: _resolvedBrightness == Brightness.dark);
+    if (mounted) setState(() {});
   }
 
   void _applySystemUiStyle({required bool isDark}) {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-      systemNavigationBarColor:
-          isDark ? AppTheme.backgroundColor : AppTheme.lightBackgroundColor,
+      systemNavigationBarColor: isDark
+          ? AppColors.darkBackground
+          : AppColors.lightBackground,
       systemNavigationBarIconBrightness:
           isDark ? Brightness.light : Brightness.dark,
     ));
@@ -152,6 +164,7 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _themeController.removeListener(_onThemeChanged);
     _themeController.dispose();
     super.dispose();
@@ -159,20 +172,13 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Resolve isDark dynamically based on the current theme type
-    final resolvedBrightness = _themeController.themeType == AppThemeType.system
-        ? MediaQuery.platformBrightnessOf(context)
-        : ((_themeController.themeType == AppThemeType.dark || _themeController.themeType == AppThemeType.orix || _themeController.themeType == AppThemeType.logo) ? Brightness.dark : Brightness.light);
+    // Resolve brightness from ThemeMode (system/light/dark) and sync the
+    // global theme state before building MaterialApp.
+    final resolvedBrightness = _resolvedBrightness;
+    final resolvedDark = resolvedBrightness == Brightness.dark;
 
-    // Update activeThemeType dynamically
-    if (_themeController.themeType == AppThemeType.system) {
-      AppTheme.activeThemeType = resolvedBrightness == Brightness.dark
-          ? AppThemeType.dark
-          : AppThemeType.light;
-    } else {
-      AppTheme.activeThemeType = _themeController.themeType;
-    }
-    AppTheme.isDark = resolvedBrightness == Brightness.dark;
+    AppTheme.activeThemeType = resolvedDark ? AppThemeType.dark : AppThemeType.light;
+    AppTheme.isDark = resolvedDark;
 
     return AppProvider<ThemeController>(
       notifier: _themeController,

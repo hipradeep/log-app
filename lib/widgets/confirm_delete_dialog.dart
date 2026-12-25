@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 Future<bool> showConfirmDeleteDialog(
   BuildContext context, {
@@ -10,19 +10,15 @@ Future<bool> showConfirmDeleteDialog(
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: AppTheme.surface(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.defaultBorderRadius),
-      ),
       title: Text(
         title,
-        style: AppTheme.headingSmall.copyWith(
-          color: AppTheme.textPrimaryColor(context),
+        style: AppTextStyles.heading3.copyWith(
+          color: AppTheme.headingTextColor(context),
         ),
       ),
       content: Text(
         message,
-        style: AppTheme.bodyMedium.copyWith(
+        style: AppTextStyles.bodyRegular.copyWith(
           color: AppTheme.textSecondaryColor(context),
         ),
       ),
@@ -31,14 +27,20 @@ Future<bool> showConfirmDeleteDialog(
           onPressed: () => Navigator.pop(context, false),
           child: Text(
             'Cancel',
-            style: TextStyle(color: AppTheme.textSecondaryColor(context)),
+            style: AppTextStyles.label.copyWith(
+              color: AppTheme.textSecondaryColor(context),
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text(
+          child: Text(
             'Delete',
-            style: TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.w600),
+            style: AppTextStyles.label.copyWith(
+              color: AppTheme.errorColor,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

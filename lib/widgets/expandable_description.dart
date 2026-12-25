@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 
 class ExpandableDescription extends StatefulWidget {
@@ -62,10 +62,9 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text(
                     _isExpanded ? 'View Less' : 'View More',
-                    style: TextStyle(
+                    style: AppTheme.label.copyWith(
                       color: primaryAccent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: widget.style.fontSize != null ? widget.style.fontSize! - 1 : 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

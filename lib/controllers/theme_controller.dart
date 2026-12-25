@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/cache_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 /// Manages the app-wide theme mode (dark / light / orix / system).
 /// Persists the user's choice via [CacheService] and notifies listeners

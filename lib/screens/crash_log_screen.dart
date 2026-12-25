@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_spacers.dart';
 import '../services/crash_reporting_service.dart';
@@ -65,7 +65,7 @@ class _CrashLogScreenState extends State<CrashLogScreen> {
           ),
           TextButton(
             onPressed: _handleConfirmClear,
-            child: const Text('Clear', style: TextStyle(color: AppTheme.errorColor)),
+            child: Text('Clear', style: TextStyle(color: AppTheme.errorColor)),
           ),
         ],
       ),
@@ -173,7 +173,7 @@ class _CrashLogScreenState extends State<CrashLogScreen> {
           onPressed: _handleRefresh,
         ),
         IconButton(
-          icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor),
+          icon: Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor),
           onPressed: _handleClear,
         ),
       ],

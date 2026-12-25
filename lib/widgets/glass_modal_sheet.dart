@@ -1,6 +1,5 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 
 class GlassModalSheet extends StatelessWidget {
@@ -34,14 +33,16 @@ class GlassModalSheet extends StatelessWidget {
             height: 4,
             decoration: BoxDecoration(
               color: AppTheme.borderColor(context),
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           ),
         ),
         const VGapLg(),
         // Header (Title, Subtitle, Close Button)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenHorizontal,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -51,16 +52,15 @@ class GlassModalSheet extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: AppTheme.headingMedium.copyWith(fontSize: 22),
+                      style: AppTextStyles.heading2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (subtitle != null) ...[
                       const VGapXs(),
                       Text(
                         subtitle!,
-                        style: AppTheme.bodyMedium.copyWith(
+                        style: AppTextStyles.bodyRegular.copyWith(
                           color: AppTheme.textSecondaryColor(context),
-                          fontSize: 13,
                         ),
                       ),
                     ],
@@ -69,15 +69,19 @@ class GlassModalSheet extends StatelessWidget {
               ),
               const HGapMd(),
               Container(
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: AppTheme.borderColor(context),
+                  color: AppTheme.primaryContainerColor(context),
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                   onPressed: () => Navigator.pop(context),
                   icon: Icon(
                     Icons.close_rounded,
-                    color: Theme.of(context).iconTheme.color,
+                    color: AppTheme.primaryAccentColor(context),
                     size: 20,
                   ),
                 ),
@@ -86,20 +90,30 @@ class GlassModalSheet extends StatelessWidget {
           ),
         ),
         const VGapLg(),
-        Divider(color: AppTheme.borderColor(context), height: 1, indent: 24, endIndent: 24),
+        Divider(
+          color: AppTheme.dividerColor,
+          height: 1,
+          thickness: AppDimensions.borderWidth,
+          indent: AppSpacing.screenHorizontal,
+          endIndent: AppSpacing.screenHorizontal,
+        ),
         const VGapMd(),
         if (isScrollable)
           Flexible(
             child: ListView(
               shrinkWrap: true,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenHorizontal,
+              ),
               children: children,
             ),
           )
         else
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,25 +130,17 @@ class GlassModalSheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         decoration: BoxDecoration(
-          color: AppTheme.background(context).withValues(alpha: 0.95),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border.all(color: AppTheme.borderColor(context), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.shadowColor(context),
-              blurRadius: 40,
-              offset: const Offset(0, -10),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-            child: SafeArea(
-              child: content,
-            ),
+          color: AppTheme.surface(context),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.largeCard),
           ),
+          border: Border.all(
+            color: AppTheme.borderColor(context),
+            width: AppDimensions.borderWidth,
+          ),
+        ),
+        child: SafeArea(
+          child: content,
         ),
       ),
     );

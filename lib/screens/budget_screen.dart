@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'add_budget_screen.dart';
 import 'udhar_screen.dart';
@@ -155,7 +155,7 @@ class _BudgetScreenState extends State<BudgetScreen>
           child: Text(
             'Failed to load data:\n${_controller.errorMessage}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.errorColor),
+            style: TextStyle(color: AppTheme.errorColor),
           ),
         ),
       );
@@ -254,7 +254,7 @@ class _BudgetScreenState extends State<BudgetScreen>
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline_rounded, color: AppTheme.errorColor, size: 20),
+              Icon(Icons.info_outline_rounded, color: AppTheme.errorColor, size: 20),
               const HGapSm(),
               Text(
                 'Budget Period Over',
@@ -898,7 +898,7 @@ class _BudgetScreenState extends State<BudgetScreen>
                   const VGapSm(),
                   Row(
                     children: [
-                      const Icon(Icons.event_available_rounded, color: AppTheme.successColor, size: 18),
+                      Icon(Icons.event_available_rounded, color: AppTheme.successColor, size: 18),
                       const HGapSm(),
                       Text(
                         budget.endDate != null
@@ -1361,7 +1361,7 @@ class _CompactExpenseRow extends StatelessWidget {
                                   color: AppTheme.warningColor.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Pending',
                                   style: TextStyle(
                                     color: AppTheme.warningColor,

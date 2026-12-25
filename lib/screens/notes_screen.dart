@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
@@ -184,7 +184,7 @@ class _NotesScreenState extends State<NotesScreen> {
               Text(
                 'Failed to load notes:\n${_controller.errorMessage}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.errorColor),
+                style: TextStyle(color: AppTheme.errorColor),
               ),
               const VGapMd(),
               TextButton(
@@ -528,7 +528,7 @@ class _CompactNoteRow extends StatelessWidget {
                     ),
                     child: Center(
                       child: isReminder
-                          ? const Icon(
+                          ? Icon(
                               Icons.notifications_active_outlined,
                               size: 17,
                               color: AppTheme.warningColor,

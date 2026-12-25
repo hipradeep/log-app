@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:log/core/core_ui.dart';
 import '../widgets/app_bar_icon_button.dart';
@@ -227,7 +227,7 @@ class _ManageBudgetScreenState extends State<ManageBudgetScreen> {
               style: AppTheme.headingSmall.copyWith(fontWeight: FontWeight.bold),
             ),
             const VGapSm(),
-            const Text(
+            Text(
               'Tap the (+) button at the top to create a budget category.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.textSecondary),

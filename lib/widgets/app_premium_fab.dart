@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 
 class AppPremiumFab extends StatelessWidget {
   final VoidCallback onPressed;
@@ -22,12 +22,12 @@ class AppPremiumFab extends StatelessWidget {
       right: right,
       child: Container(
         decoration: BoxDecoration(
-          gradient: AppTheme.primaryGradient,
+          color: AppTheme.primaryColor,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withValues(alpha: 0.35),
-              blurRadius: 12,
+              color: AppTheme.primaryColor.withValues(alpha: 0.25),
+              blurRadius: 16,
               offset: const Offset(0, 6),
             ),
           ],
@@ -38,13 +38,13 @@ class AppPremiumFab extends StatelessWidget {
             onTap: onPressed,
             customBorder: const CircleBorder(),
             child: Container(
-              width: 52,
-              height: 52,
+              width: 56,
+              height: 56,
               alignment: Alignment.center,
               child: Icon(
                 icon,
                 color: Colors.white,
-                size: 26,
+                size: 24,
               ),
             ),
           ),

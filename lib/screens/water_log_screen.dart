@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/app_provider.dart';
 import '../widgets/app_bar_icon_button.dart';
@@ -899,7 +899,7 @@ class _SelectedDayLogsSection extends StatelessWidget {
                               const HGapSm(),
                               GestureDetector(
                                 onTap: () => controller.deleteIntake(entry.id),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.delete_outline_rounded,
                                   color: AppTheme.errorColor,
                                   size: 18,

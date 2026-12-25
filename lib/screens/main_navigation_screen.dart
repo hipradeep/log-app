@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:log/core/core_services.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/app_provider.dart';
 import '../widgets/edit_profile_sheet.dart';
@@ -726,7 +726,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Reset', style: TextStyle(color: AppTheme.errorColor)),
+            child: Text('Reset', style: TextStyle(color: AppTheme.errorColor)),
           ),
         ],
       ),
@@ -754,7 +754,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void _showReviewSnackBar(BuildContext context) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text('Thank you for testing LOG! Custom review link coming soon.'),
         backgroundColor: AppTheme.successColor,
       ),

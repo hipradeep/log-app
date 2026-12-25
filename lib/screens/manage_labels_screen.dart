@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/cache_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../widgets/app_action_buttons.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/emoji_picker.dart';
@@ -396,7 +396,7 @@ class _ManageLabelsScreenState extends State<ManageLabelsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
+            child: Text(
               'Delete',
               style: TextStyle(
                 color: AppTheme.errorColor,

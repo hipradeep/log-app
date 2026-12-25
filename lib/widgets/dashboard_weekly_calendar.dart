@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import '../models/activity.dart';
 import '../models/check_in.dart';
 import '../models/task.dart';

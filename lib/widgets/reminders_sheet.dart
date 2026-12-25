@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/note_entity.dart';
 import '../services/note_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 import 'app_text_action_button.dart';
 import 'app_toast.dart';
@@ -195,7 +195,7 @@ class _RemindersSheetState extends State<RemindersSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
+            child: Text(
               'Delete',
               style: TextStyle(
                 color: AppTheme.errorColor,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 
 /// A premium, reusable action button component that supports both single primary button
@@ -12,7 +12,7 @@ class AppActionButtons extends StatelessWidget {
   final bool isPrimaryLoading;
   final bool isSecondaryLoading;
   final Color? primaryColor;
-  final Color secondaryColor;
+  final Color? secondaryColor;
   final int primaryFlex;
   final int secondaryFlex;
   final double height;
@@ -26,7 +26,7 @@ class AppActionButtons extends StatelessWidget {
     this.isPrimaryLoading = false,
     this.isSecondaryLoading = false,
     this.primaryColor,
-    this.secondaryColor = AppTheme.errorColor,
+    this.secondaryColor,
     this.primaryFlex = 2,
     this.secondaryFlex = 1,
     this.height = 52,
@@ -35,6 +35,7 @@ class AppActionButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actualPrimaryColor = primaryColor ?? AppTheme.primaryColor;
+    final actualSecondaryColor = secondaryColor ?? AppTheme.errorColor;
     final hasSecondary = onSecondaryPressed != null && secondaryLabel != null && secondaryLabel!.isNotEmpty;
 
     final primaryBtn = ElevatedButton(
@@ -42,8 +43,11 @@ class AppActionButtons extends StatelessWidget {
       style: ElevatedButton.styleFrom(
         minimumSize: Size(double.infinity, height),
         backgroundColor: actualPrimaryColor,
+        foregroundColor: Colors.white,
+        textStyle: AppTextStyles.buttonLabel.copyWith(color: Colors.white),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.buttonRadius,
         ),
         elevation: 0,
       ),
@@ -56,15 +60,7 @@ class AppActionButtons extends StatelessWidget {
                 color: Colors.white,
               ),
             )
-          : Text(
-              primaryLabel,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
-                fontSize: 15,
-                color: Colors.white,
-              ),
-            ),
+          : Text(primaryLabel),
     );
 
     if (!hasSecondary) {
@@ -80,10 +76,12 @@ class AppActionButtons extends StatelessWidget {
             onPressed: (isPrimaryLoading || isSecondaryLoading) ? null : onSecondaryPressed,
             style: OutlinedButton.styleFrom(
               minimumSize: Size(0, height),
-              foregroundColor: secondaryColor,
-              side: BorderSide(color: secondaryColor, width: 1),
+              foregroundColor: actualSecondaryColor,
+              side: BorderSide(color: actualSecondaryColor, width: 1),
+              textStyle: AppTextStyles.buttonLabel
+                  .copyWith(color: actualSecondaryColor),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppRadius.buttonRadius,
               ),
             ),
             child: isSecondaryLoading
@@ -92,13 +90,10 @@ class AppActionButtons extends StatelessWidget {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: secondaryColor,
+                      color: actualSecondaryColor,
                     ),
                   )
-                : Text(
-                    secondaryLabel!,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
+                : Text(secondaryLabel!),
           ),
         ),
         const HGapMd(),

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/sticky_reminder_entity.dart';
 import '../services/service_locator.dart';
 import '../services/sticky_reminder_service.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 import 'app_text_action_button.dart';
 import 'app_toast.dart';
@@ -185,7 +185,7 @@ class _StickyRemindersSheetState extends State<StickyRemindersSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
+            child: Text(
               'DELETE',
               style: TextStyle(
                 color: AppTheme.errorColor,

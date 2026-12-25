@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 import 'app_icons.dart';
 import 'expandable_description.dart';
@@ -140,7 +140,7 @@ class _ActivityCheckInSheetState extends State<ActivityCheckInSheet> {
               initialData: const <CheckIn>[],
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Padding(
+                  return Padding(
                     padding: EdgeInsets.all(24),
                     child: Text('Error loading history', style: TextStyle(color: AppTheme.errorColor)),
                   );
@@ -152,7 +152,7 @@ class _ActivityCheckInSheetState extends State<ActivityCheckInSheet> {
                   initialData: const <Task>[],
                   builder: (context, tasksSnapshot) {
                     if (tasksSnapshot.hasError) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.all(24),
                         child: Text('Error loading tasks', style: TextStyle(color: AppTheme.errorColor)),
                       );
@@ -443,7 +443,7 @@ class _ActivityCheckInSheetState extends State<ActivityCheckInSheet> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.next_plan_rounded, color: AppTheme.warningColor, size: 18),
+          Icon(Icons.next_plan_rounded, color: AppTheme.warningColor, size: 18),
           const HGapSm(),
           Expanded(
             child: Text(
@@ -606,7 +606,7 @@ class _ActivityCheckInSheetState extends State<ActivityCheckInSheet> {
       children: [
         Row(
           children: [
-            const IconSm(Icons.description_rounded, color: AppTheme.textSecondary),
+            IconSm(Icons.description_rounded, color: AppTheme.textSecondary),
             const HGapSm(),
             Text(
               'Description'.toUpperCase(),
@@ -785,7 +785,7 @@ class _ActivityCheckInSheetState extends State<ActivityCheckInSheet> {
       children: [
         Row(
           children: [
-            const IconSm(Icons.playlist_add_check_rounded, color: AppTheme.textSecondary),
+            IconSm(Icons.playlist_add_check_rounded, color: AppTheme.textSecondary),
             const HGapSm(),
             Text(
               'Tasks Checklist'.toUpperCase(),
@@ -1178,7 +1178,7 @@ class _SwipeCoverPillState extends State<_SwipeCoverPill> {
                         alignment: fromLeft ? Alignment.centerLeft : Alignment.centerRight,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: progress > 0.12
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
                                 color: AppTheme.successColor,
                                 size: 20,
