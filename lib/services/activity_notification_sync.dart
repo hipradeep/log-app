@@ -14,9 +14,11 @@ class ActivityNotificationSync {
 
   static List<Activity> _latestActivities = [];
   static List<CheckIn> _latestCheckIns = [];
+  static bool _hasLoadedActivities = false;
 
   static Timer? _debounceTimer;
   static Completer<void>? _syncCompleter;
+  static bool _isSyncing = false;
 
   static final ActivityService _activityService = ActivityService();
   static final CheckInService _checkInService = CheckInService();
@@ -29,6 +31,7 @@ class ActivityNotificationSync {
 
     _activitiesSub = _activityService.getActivitiesStream().listen((activities) {
       _latestActivities = activities;
+      _hasLoadedActivities = true;
       _sync();
     });
 
@@ -46,6 +49,12 @@ class ActivityNotificationSync {
     _checkInsSub = null;
     _debounceTimer?.cancel();
     _debounceTimer = null;
+    final completer = _syncCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+    _syncCompleter = null;
+    _hasLoadedActivities = false;
   }
 
   /// Public entry point to force synchronizing notifications
@@ -62,6 +71,12 @@ class ActivityNotificationSync {
     }
     
     _debounceTimer = Timer(const Duration(milliseconds: 300), () async {
+      // Never run two syncs at once: re-debounce if one is still in flight.
+      if (_isSyncing) {
+        _sync();
+        return;
+      }
+      _isSyncing = true;
       try {
         await _syncInternal();
         if (_syncCompleter != null && !_syncCompleter!.isCompleted) {
@@ -71,6 +86,8 @@ class ActivityNotificationSync {
         if (_syncCompleter != null && !_syncCompleter!.isCompleted) {
           _syncCompleter!.completeError(e, stackTrace);
         }
+      } finally {
+        _isSyncing = false;
       }
     });
     
@@ -78,7 +95,9 @@ class ActivityNotificationSync {
   }
 
   static Future<void> _syncInternal() async {
-    if (_latestActivities.isEmpty) return;
+    // Wait for the first activities snapshot: an empty list before data loads
+    // must not wipe existing reminders.
+    if (!_hasLoadedActivities) return;
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -151,7 +170,8 @@ class ActivityNotificationSync {
 
           DateTime? finalDateTime;
           String? finalTimeString = activity.scheduledTime!;
-          if (cleanSnoozes.containsKey(uniqueId)) {
+          // A snooze must not re-arm a reminder that is already done for today.
+          if (!isCompleted && cleanSnoozes.containsKey(uniqueId)) {
             finalDateTime = DateTime.parse(cleanSnoozes[uniqueId]!);
             finalTimeString = null;
           }
@@ -182,7 +202,8 @@ class ActivityNotificationSync {
 
             DateTime? finalDateTime;
             String? finalTimeString = timeStr;
-            if (cleanSnoozes.containsKey(uniqueId)) {
+            // A snooze must not re-arm a reminder that is already done for today.
+            if (!isCompleted && cleanSnoozes.containsKey(uniqueId)) {
               finalDateTime = DateTime.parse(cleanSnoozes[uniqueId]!);
               finalTimeString = null;
             }
@@ -209,8 +230,12 @@ class ActivityNotificationSync {
     // 4. Cancel notifications that are no longer active/present
     for (final oldId in previouslyScheduledSet) {
       if (!targetNotifications.containsKey(oldId)) {
-        final int hashId = oldId.hashCode.toSigned(31);
-        await NotificationService.cancelNotification(hashId);
+        await NotificationService.cancelNotification(
+          NotificationService.notificationIdFor(oldId),
+        );
+        // Legacy hashCode-based ids from older builds.
+        await NotificationService.cancelNotification(oldId.hashCode.toSigned(31));
+        await NotificationService.cancelNotification(oldId.hashCode.toSigned(31) & 0x7FFFFFFF);
       }
     }
 
@@ -219,7 +244,7 @@ class ActivityNotificationSync {
     final List<Map<String, dynamic>> nativeSchedules = [];
 
     for (final target in targetNotifications.values) {
-      final int hashId = target.uniqueId.hashCode.toSigned(31) & 0x7FFFFFFF;
+      final int hashId = NotificationService.notificationIdFor(target.uniqueId);
       if (target.dateTime != null) {
         if (useNative) {
           nativeSchedules.add({
@@ -275,6 +300,7 @@ class ActivityNotificationSync {
       // are not delivered twice after switching to the native scheduler.
       for (final oldId in previouslyScheduledSet) {
         await NotificationService.cancelNotification(oldId.hashCode.toSigned(31));
+        await NotificationService.cancelNotification(oldId.hashCode.toSigned(31) & 0x7FFFFFFF);
       }
       await NotificationService.syncActivityReminders(nativeSchedules);
     }
@@ -289,28 +315,50 @@ class ActivityNotificationSync {
     return date.year == today.year && date.month == today.month && date.day == today.day;
   }
 
-  static bool _isActivityCompletedToday(Activity activity, DateTime today) {
-    // Check-in skip status
-    final bool isSkipped = _latestCheckIns.any((c) =>
+  static bool _isSkippedToday(Activity activity, DateTime today) {
+    return _latestCheckIns.any((c) =>
         _isToday(c.timestamp, today) &&
         c.activityId == activity.id &&
         c.skipped == true);
-    if (isSkipped) return true;
-
-    // We no longer care if the activity is completed/checked-in/tracked for alarm scheduling.
-    return false;
   }
 
-  static bool _isSubTaskCompletedToday(Activity activity, String subTaskTitle, DateTime today) {
-    final isSkipped = _latestCheckIns.any((c) =>
+  /// True when the activity is done for today (completed or skipped) so the
+  /// upcoming reminder is pushed to tomorrow instead of firing today.
+  static bool _isActivityCompletedToday(Activity activity, DateTime today) {
+    // Skipping an activity cancels all of its reminders for the day.
+    if (_isSkippedToday(activity, today)) return true;
+
+    final checkedToday = _latestCheckIns.where((c) =>
         _isToday(c.timestamp, today) &&
         c.activityId == activity.id &&
-        c.subTaskName == subTaskTitle &&
-        c.skipped == true);
-    if (isSkipped) return true;
+        c.checked &&
+        !c.skipped);
 
-    // We no longer care if the subtask is checked for alarm scheduling.
-    return false;
+    final required = activity.targetCount > 0 ? activity.targetCount : 1;
+    if (activity.trackingType == 'multiple') {
+      final doneSubtasks = checkedToday
+          .map((c) => c.subTaskName)
+          .whereType<String>()
+          .toSet()
+          .length;
+      return doneSubtasks >= required;
+    }
+
+    final done = checkedToday.where((c) => c.subTaskName == null).length;
+    return done >= required;
+  }
+
+  /// True when the subtask is completed or its activity was skipped today.
+  static bool _isSubTaskCompletedToday(Activity activity, String subTaskTitle, DateTime today) {
+    // Skipping the activity cancels its subtask reminders too.
+    if (_isSkippedToday(activity, today)) return true;
+
+    return _latestCheckIns.any((c) =>
+        _isToday(c.timestamp, today) &&
+        c.activityId == activity.id &&
+        c.checked &&
+        !c.skipped &&
+        c.subTaskName == subTaskTitle);
   }
 }
 

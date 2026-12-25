@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:log/core/core_services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
@@ -74,6 +75,47 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         });
       }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkNotificationPermission());
+  }
+
+  /// Asks for notification permission on the main page (once per install
+  /// until the user grants it or dismisses the prompt).
+  Future<void> _checkNotificationPermission() async {
+    if (!mounted) return;
+    if (await Permission.notification.isGranted) return;
+    if (await CacheService().getPermissionSkipped()) return;
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Enable Notifications'),
+        content: const Text(
+          'Allow LOG to show reminders for your activities, water intake and focus sessions.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Not now'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              final status = await Permission.notification.request();
+              if (!status.isGranted && status.isPermanentlyDenied) {
+                await openAppSettings();
+              }
+            },
+            child: const Text('Enable'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) return;
+    if (!await Permission.notification.isGranted) {
+      await CacheService().savePermissionSkipped(true);
+    }
   }
 
   @override
@@ -474,7 +516,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => ManageNotificationScreen(controller: controller),
+                                  builder: (context) => const ManageNotificationScreen(),
                                 ),
                               );
                             },

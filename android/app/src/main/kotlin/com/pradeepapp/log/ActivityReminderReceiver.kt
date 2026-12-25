@@ -8,6 +8,9 @@ class ActivityReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent == null || intent.action != "com.pradeepapp.log.ACTIVITY_REMINDER") return
 
+        // If notifications are blocked, don't re-arm alarms the user cannot see.
+        if (!ActivityReminderScheduler.canPostNotifications(context)) return
+
         val entry = ActivityReminderScheduler.Entry(
             id = intent.getIntExtra("id", 0),
             title = intent.getStringExtra("title") ?: "Activity Reminder",

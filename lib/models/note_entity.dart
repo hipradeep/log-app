@@ -6,6 +6,7 @@ class NoteEntity {
   final String content;
   final DateTime timestamp;
   final String mood;
+  final String color;
   final List<String> tags;
   final bool isPinned;
   final String type;
@@ -18,6 +19,7 @@ class NoteEntity {
     required this.timestamp,
     required this.mood,
     required this.tags,
+    this.color = '',
     this.isPinned = false,
     this.type = 'note',
     this.isAcknowledged = false,
@@ -30,6 +32,7 @@ class NoteEntity {
       'content': content,
       'timestamp': Timestamp.fromDate(timestamp),
       'mood': mood,
+      'color': color,
       'tags': tags,
       'isPinned': isPinned,
       'type': type,
@@ -69,6 +72,7 @@ class NoteEntity {
       content: data['content']?.toString() ?? '',
       timestamp: dateTime,
       mood: data['mood']?.toString() ?? '😊',
+      color: data['color']?.toString() ?? '',
       tags: tagsList,
       isPinned: data['isPinned'] == true,
       type: data['type']?.toString() ?? 'note',
@@ -83,6 +87,7 @@ class NoteEntity {
     String? content,
     DateTime? timestamp,
     String? mood,
+    String? color,
     List<String>? tags,
     bool? isPinned,
     String? type,
@@ -94,6 +99,7 @@ class NoteEntity {
       content: content ?? this.content,
       timestamp: timestamp ?? this.timestamp,
       mood: mood ?? this.mood,
+      color: color ?? this.color,
       tags: tags ?? this.tags,
       isPinned: isPinned ?? this.isPinned,
       type: type ?? this.type,

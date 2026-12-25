@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:log/controllers/settings_controller.dart';
 
 void main() {
@@ -21,6 +22,14 @@ void main() {
     late SettingsController controller;
 
     setUp(() {
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dexterous.com/flutter/local_notifications'),
+        (MethodCall methodCall) async {
+          if (methodCall.method == 'requestNotificationsPermission') return true;
+          return null;
+        },
+      );
       controller = SettingsController();
     });
 

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
 import 'package:get_it/get_it.dart';
+import '../services/notification_service.dart';
 import '../services/pomodoro_manager.dart';
 
 
@@ -131,9 +131,7 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen> {
       // Already running globally
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await FlutterLocalNotificationsPlugin()
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission();
+        await NotificationService.requestPermissions();
         _startCountdown();
       });
     }

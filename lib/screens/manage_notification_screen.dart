@@ -1,35 +1,79 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../theme/app_theme.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_spacers.dart';
-import '../controllers/settings_controller.dart';
 import '../services/notification_service.dart';
 
-class ManageNotificationScreen extends StatelessWidget {
-  final SettingsController controller;
+class ManageNotificationScreen extends StatefulWidget {
+  const ManageNotificationScreen({super.key});
 
-  const ManageNotificationScreen({
-    super.key,
-    required this.controller,
-  });
+  @override
+  State<ManageNotificationScreen> createState() => _ManageNotificationScreenState();
+}
+
+class _ManageNotificationScreenState extends State<ManageNotificationScreen>
+    with WidgetsBindingObserver {
+  bool _enabled = false;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final enabled = await NotificationService.areNotificationsEnabled();
+    if (mounted) {
+      setState(() {
+        _enabled = enabled;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _toggleAppNotifications(bool value) async {
+    if (value) {
+      final status = await Permission.notification.request();
+      if (!status.isGranted && status.isPermanentlyDenied) {
+        await openAppSettings();
+      }
+    } else {
+      // An app cannot revoke its own notification permission.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Turn off LOG notifications in system settings.')),
+        );
+      }
+      await openAppSettings();
+    }
+    await _refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, child) {
-        return FullScreenPage(
-          title: 'Manage Notification',
-          showBackButton: true,
-          isScrollable: true,
-
-          children: [
-            const VGapMd(),
-            _buildNotificationSection(context),
-            const VGapXxl(),
-          ],
-        );
-      },
+    return FullScreenPage(
+      title: 'Manage Notification',
+      showBackButton: true,
+      isScrollable: true,
+      children: [
+        const VGapMd(),
+        _buildNotificationSection(context),
+        const VGapXxl(),
+      ],
     );
   }
 
@@ -40,7 +84,7 @@ class ManageNotificationScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
-            'NOTIFICATION SETTINGS',
+            'NOTIFICATIONS',
             style: TextStyle(
               color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.8),
               fontSize: 11,
@@ -64,10 +108,10 @@ class ManageNotificationScreen extends StatelessWidget {
               _SwitchItem(
                 icon: Icons.notifications_active_outlined,
                 iconBgColor: AppTheme.primaryColor,
-                title: 'Daily note Reminder',
-                subtitle: 'Receive a daily nudge to record your thoughts',
-                value: controller.dailyReminder,
-                onChanged: controller.toggleReminder,
+                title: 'App Notifications',
+                subtitle: 'Allow LOG to show reminders and alerts',
+                value: _enabled,
+                onChanged: _isLoading ? null : _toggleAppNotifications,
               ),
               const _Divider(),
               _MenuItem(
@@ -157,7 +201,6 @@ class ManageNotificationScreen extends StatelessWidget {
       ],
     );
   }
-
 }
 
 class _MenuItem extends StatelessWidget {
@@ -227,7 +270,7 @@ class _SwitchItem extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   const _SwitchItem({
     required this.icon,

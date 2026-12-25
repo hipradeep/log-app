@@ -1,10 +1,14 @@
 package com.pradeepapp.log
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -34,9 +38,26 @@ object ActivityReminderScheduler {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun setSchedules(context: Context, entries: List<Entry>) {
-        cancelAll(context)
+        val previousById = load(context).associateBy { it.id }
+        val nextById = entries.associateBy { it.id }
+
+        // Cancel alarms that were removed or changed.
+        previousById.values.forEach { old ->
+            val next = nextById[old.id]
+            if (next == null || next != old) {
+                cancel(context, old.id)
+            }
+        }
+
+        // Schedule only new or changed alarms to avoid churn on every sync.
+        entries.forEach { entry ->
+            val old = previousById[entry.id]
+            if (old == null || old != entry) {
+                schedule(context, entry)
+            }
+        }
+
         save(context, entries)
-        entries.forEach { schedule(context, it) }
     }
 
     fun cancelAll(context: Context) {
@@ -51,6 +72,8 @@ object ActivityReminderScheduler {
 
     /** Re-registers alarms after a reboot or app update. */
     fun rescheduleAll(context: Context) {
+        // Keep persisted entries, but do not re-arm alarms the user cannot see.
+        if (!canPostNotifications(context)) return
         val now = System.currentTimeMillis()
         val updated = mutableListOf<Entry>()
         for (entry in load(context)) {
@@ -81,7 +104,21 @@ object ActivityReminderScheduler {
         schedule(context, updated)
     }
 
+    /** Whether reminders can actually be shown right now. */
+    fun canPostNotifications(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
     private fun schedule(context: Context, entry: Entry) {
+        if (!canPostNotifications(context)) return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pi = pendingIntent(context, entry.id, entry)
         try {

@@ -9,7 +9,10 @@ class NoteService implements JournalLogger {
 
   // ==================== LOGS OPERATIONS ====================
 
-  Stream<List<NoteEntity>> getNotesStream({DateTime? oldestDate}) {
+  Stream<List<NoteEntity>> getNotesStream({
+    DateTime? oldestDate,
+    bool includeHidden = false,
+  }) {
     var query = _logsCollection.orderBy('timestamp', descending: true);
     if (oldestDate != null) {
       query = query.where('timestamp', isGreaterThanOrEqualTo: oldestDate);
@@ -19,7 +22,10 @@ class NoteService implements JournalLogger {
         .map((snapshot) {
       return snapshot.docs
           .map((doc) => NoteEntity.fromFirestore(doc))
-          .where((note) => note.type == 'note' || note.type == 'reminder')
+          .where((note) =>
+              note.type == 'note' ||
+              note.type == 'reminder' ||
+              (includeHidden && note.type == 'hidden'))
           .toList();
     });
   }
@@ -99,6 +105,7 @@ class NoteService implements JournalLogger {
     String content,
     String mood,
     List<String> tags, {
+    String color = '',
     bool isPinned = false,
     String type = 'note',
     bool isAcknowledged = false,
@@ -110,6 +117,7 @@ class NoteService implements JournalLogger {
       timestamp: DateTime.now(),
       mood: mood,
       tags: tags,
+      color: color,
       isPinned: isPinned,
       type: type,
       isAcknowledged: isAcknowledged,
@@ -137,6 +145,7 @@ class NoteService implements JournalLogger {
     String content,
     String mood,
     List<String> tags, {
+    String color = '',
     bool isPinned = false,
     String type = 'note',
     bool? isAcknowledged,
@@ -145,6 +154,7 @@ class NoteService implements JournalLogger {
       'title': title,
       'content': content,
       'mood': mood,
+      'color': color,
       'tags': tags,
       'isPinned': isPinned,
       'type': type,

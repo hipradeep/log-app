@@ -106,6 +106,32 @@ class CacheService {
     return cache['daily_reminder'] as bool? ?? false;
   }
 
+  Future<void> savePermissionSkipped(bool skipped) async {
+    final cache = await _readCache();
+    cache['permission_skipped'] = skipped;
+    await _writeCache(cache);
+  }
+
+  Future<bool> getPermissionSkipped() async {
+    final cache = await _readCache();
+    return cache['permission_skipped'] as bool? ?? false;
+  }
+
+  Future<void> saveWaterReminderTimes(List<String> times) async {
+    final cache = await _readCache();
+    cache['water_reminder_times'] = times;
+    await _writeCache(cache);
+  }
+
+  Future<List<String>> getWaterReminderTimes() async {
+    final cache = await _readCache();
+    final list = cache['water_reminder_times'] as List<dynamic>?;
+    if (list != null) {
+      return list.map((e) => e.toString()).toList();
+    }
+    return [];
+  }
+
   Future<void> saveQuickActions(List<String> actions) async {
     final cache = await _readCache();
     cache['quick_actions'] = actions;
@@ -171,6 +197,17 @@ class CacheService {
   Future<bool> getNotesGridView() async {
     final cache = await _readCache();
     return cache['notes_grid_view'] as bool? ?? true;
+  }
+
+  Future<void> saveShowHiddenNotes(bool showHidden) async {
+    final cache = await _readCache();
+    cache['notes_show_hidden'] = showHidden;
+    await _writeCache(cache);
+  }
+
+  Future<bool> getShowHiddenNotes() async {
+    final cache = await _readCache();
+    return cache['notes_show_hidden'] as bool? ?? false;
   }
 
   Future<void> saveExpenseCategories(List<Map<String, dynamic>> categories) async {

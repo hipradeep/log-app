@@ -793,6 +793,7 @@ class _InactiveMaxStreakCard extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final dailyProgress =
         ActivityStreakCard.buildDailyProgressMap(activity, checkIns, tasks);
+    final skippedDays = ActivityStreakCard.buildSkippedDaysSet(checkIns);
     final (_, maxStreak) = ActivityStreakCard.computeStreaks(
       activity,
       checkIns,
@@ -889,6 +890,7 @@ class _ActivityMonthCalendarSection extends StatelessWidget {
     final targetMonth = DateTime(refDate.year, refDate.month, 1);
     final dailyProgress =
         ActivityStreakCard.buildDailyProgressMap(activity, checkIns, tasks);
+    final skippedDays = ActivityStreakCard.buildSkippedDaysSet(checkIns);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -920,6 +922,7 @@ class _ActivityMonthCalendarSection extends StatelessWidget {
             monthLabel: _monthLabelFormat.format(targetMonth),
             today: today,
             dailyProgress: dailyProgress,
+            skippedDays: skippedDays,
           ),
         ),
         const VGapXs(),

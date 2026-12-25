@@ -54,13 +54,11 @@ class WaterLogController extends ChangeNotifier {
     // Subscribe to settings stream
     _settingsSub = _waterService.getWaterSettingsStream().listen(
       (settingsData) {
-        final oldSettings = _settings;
         _settings = settingsData;
         _isLoadingSettings = false;
         _errorMessage = null;
-        
-        // Sync system notifications if settings changed
-        _syncNotifications(oldSettings, settingsData);
+
+        // Reminder scheduling is handled by WaterNotificationSync.
         _syncWaterWidget();
         notifyListeners();
       },
@@ -232,8 +230,6 @@ class WaterLogController extends ChangeNotifier {
         reminderTimes: updatedTimes,
       );
       await _waterService.updateWaterSettings(updated);
-      // Cancel the specific notification immediately
-      await NotificationService.cancelNotification(_getNotificationId(time));
     } catch (e) {
       _errorMessage = e.toString();
       notifyListeners();
@@ -262,68 +258,5 @@ class WaterLogController extends ChangeNotifier {
           ? timeA.minute.compareTo(timeB.minute)
           : timeA.hour.compareTo(timeB.hour);
     });
-  }
-
-  // ==================== NOTIFICATION UTILITIES ====================
-
-  int _getNotificationId(String timeString) {
-    return 'water_reminder_$timeString'.hashCode.toSigned(31);
-  }
-
-  void _syncNotifications(WaterSettings oldSettings, WaterSettings newSettings) {
-    // 1. Calculate old active times
-    final List<String> oldTimes = List<String>.from(oldSettings.reminderTimes);
-    if (oldSettings.hourlyInterval > 0) {
-      final startHour = 8;
-      final endHour = 20;
-      for (int hour = startHour; hour <= endHour; hour += oldSettings.hourlyInterval) {
-        final now = DateTime.now();
-        final dt = DateTime(now.year, now.month, now.day, hour, 0);
-        final formatted = DateFormat.jm().format(dt);
-        if (!oldTimes.contains(formatted)) {
-          oldTimes.add(formatted);
-        }
-      }
-    }
-
-    // 2. Calculate new active times
-    final List<String> newTimes = List<String>.from(newSettings.reminderTimes);
-    if (newSettings.hourlyInterval > 0) {
-      final startHour = 8;
-      final endHour = 20;
-      for (int hour = startHour; hour <= endHour; hour += newSettings.hourlyInterval) {
-        final now = DateTime.now();
-        final dt = DateTime(now.year, now.month, now.day, hour, 0);
-        final formatted = DateFormat.jm().format(dt);
-        if (!newTimes.contains(formatted)) {
-          newTimes.add(formatted);
-        }
-      }
-    }
-
-    // 3. Cancel notifications for any times that are no longer active
-    for (final time in oldTimes) {
-      if (!newTimes.contains(time)) {
-        NotificationService.cancelNotification(_getNotificationId(time));
-      }
-    }
-
-    // 4. If notifications are disabled globally, cancel all active times
-    if (!newSettings.notificationsEnabled) {
-      for (final time in newTimes) {
-        NotificationService.cancelNotification(_getNotificationId(time));
-      }
-      return;
-    }
-
-    // 5. Schedule all active reminder times
-    for (final time in newTimes) {
-      NotificationService.scheduleDailyNotification(
-        id: _getNotificationId(time),
-        title: 'Drink Water Reminder 💧',
-        body: 'Time to drink some water and stay hydrated!',
-        timeString: time,
-      );
-    }
   }
 }

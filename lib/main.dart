@@ -12,6 +12,7 @@ import 'screens/splash_screen.dart';
 import 'controllers/theme_controller.dart';
 
 import 'services/notification_service.dart';
+import 'services/water_notification_sync.dart';
 import 'services/activity_notification_sync.dart';
 import 'services/home_widget_service.dart';
 import 'services/service_locator.dart';
@@ -70,6 +71,29 @@ void _initBackgroundServices() {
       await NotificationService.init();
     } catch (e) {
       debugPrint("Failed to initialize Notification Service: $e");
+    }
+
+    // Restore the daily journal reminder if it was enabled previously.
+    try {
+      if (await CacheService().getDailyReminder()) {
+        await NotificationService.scheduleDailyNotification(
+          id: 999,
+          title: 'Daily Journal Reminder 📝',
+          body: 'Time to record your daily thoughts and update your log!',
+          timeString: '09:00 PM',
+          skipPermissionCheck: true,
+        );
+      }
+    } catch (e) {
+      debugPrint("Failed to restore daily reminder: $e");
+    }
+
+    // Start the global water reminder scheduler (independent of which
+    // screens are open).
+    try {
+      WaterNotificationSync.init();
+    } catch (e) {
+      debugPrint("Failed to init WaterNotificationSync: $e");
     }
 
     // Start syncing activities/subtasks with native local notifications

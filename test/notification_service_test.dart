@@ -20,6 +20,9 @@ void main() {
 
   setUp(() {
     log.clear();
+    // Unit tests don't run plugin registration, so wire up the Android
+    // implementation manually; all calls then flow through the mocked channel.
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       channel,
       (MethodCall methodCall) async {
@@ -140,6 +143,49 @@ void main() {
       expect(showCalls, hasLength(1));
       final expectedConfirmId = (123 + 12345) & 0x7FFFFFFF;
       expect(showCalls.first.arguments['id'], equals(expectedConfirmId));
+    });
+  });
+
+  group('NotificationService.notificationIdFor Tests', () {
+    test('is deterministic and stays in the positive 31-bit range', () {
+      final a = NotificationService.notificationIdFor('activity_abc');
+      final b = NotificationService.notificationIdFor('activity_abc');
+      expect(a, equals(b));
+      expect(a, greaterThanOrEqualTo(0));
+      expect(a, lessThan(0x80000000));
+    });
+
+    test('differs for different keys', () {
+      expect(
+        NotificationService.notificationIdFor('activity_a'),
+        isNot(equals(NotificationService.notificationIdFor('activity_b'))),
+      );
+    });
+  });
+
+  group('NotificationService Permission Tests', () {
+    test('concurrent requestPermissions share a single in-flight request', () async {
+      var requests = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (MethodCall methodCall) async {
+          log.add(methodCall);
+          if (methodCall.method == 'requestNotificationsPermission') {
+            requests++;
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            return true;
+          }
+          return null;
+        },
+      );
+
+      final results = await Future.wait([
+        NotificationService.requestPermissions(),
+        NotificationService.requestPermissions(),
+      ]);
+
+      expect(results, [true, true]);
+      expect(requests, 1);
     });
   });
 }

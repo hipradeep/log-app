@@ -393,6 +393,7 @@ class CalendarSchedulerController extends ChangeNotifier {
                 taskId: todayTaskDoc?.id,
                 subTaskId: subtask.id,
                 isSubTask: true,
+                isSkipped: hasSkip,
                 points: points,
               ));
             }

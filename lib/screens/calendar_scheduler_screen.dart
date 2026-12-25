@@ -1146,7 +1146,7 @@ class DateCell extends StatelessWidget {
 
       cellContent = CustomPaint(
         painter: CircularProgressPainter(
-          progress: completionFraction!,
+          progress: isSkipped ? 1.0 : completionFraction!,
           color: progressColor,
           backgroundColor: trackColor,
           strokeWidth: 2.0,
