@@ -208,8 +208,8 @@ class ActivityMonthCalendarCard extends StatelessWidget {
     final rows = (totalCells / 7).ceil();
     final dividerColor = AppColors.divider(context);
     final primaryAccent = AppTheme.primaryAccentColor(context);
-    final successColor = AppTheme.successColor;
     final warningColor = AppTheme.warningColor;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final headingColor = AppTheme.headingTextColor(context);
     final secondaryColor = AppTheme.textSecondaryColor(context);
     final disabledColor = AppTheme.textMutedColor(context);
@@ -217,11 +217,14 @@ class ActivityMonthCalendarCard extends StatelessWidget {
     final monthTitle = Text(
       monthLabel,
       textAlign: TextAlign.center,
-      style: AppTextStyles.bodyMedium.copyWith(color: headingColor),
+      style: AppTextStyles.bodyMedium.copyWith(
+        color: headingColor,
+        fontWeight: FontWeight.w600,
+      ),
     );
 
     return Container(
-      padding: const EdgeInsets.all(AppDimensions.cardPadding),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: AppComponents.cardDecoration(context),
       child: Column(
         children: [
@@ -249,7 +252,8 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         d,
-                        style: AppTextStyles.caption.copyWith(
+                        style: AppTextStyles.micro.copyWith(
+                          fontWeight: FontWeight.w600,
                           color: secondaryColor,
                         ),
                       ),
@@ -267,7 +271,7 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                   final cellIndex = r * 7 + c;
                   final day = cellIndex - leadingEmpty + 1;
                   if (day < 1 || day > daysInMonth) {
-                    return const Expanded(child: SizedBox(height: 34));
+                    return const Expanded(child: SizedBox(height: 30));
                   }
                   final date = DateTime(monthDate.year, monthDate.month, day);
                   final dateKey = ActivityStreakCard.dateKey(date);
@@ -281,8 +285,8 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                   Widget cellContent;
                   if (progress >= 1.0) {
                     cellContent = Container(
-                      width: 28,
-                      height: 28,
+                      width: 26,
+                      height: 26,
                       padding: EdgeInsets.all(isToday ? 2 : 0),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -292,20 +296,20 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                       ),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: successColor,
+                          color: primaryAccent,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.check_rounded,
-                          color: AppColors.lightHeading,
-                          size: 15,
+                          color: onPrimary,
+                          size: 14,
                         ),
                       ),
                     );
                   } else if (isSkipped) {
                     cellContent = Container(
-                      width: 28,
-                      height: 28,
+                      width: 26,
+                      height: 26,
                       padding: EdgeInsets.all(isToday ? 2 : 0),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -318,26 +322,26 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                           color: warningColor,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.double_arrow_rounded,
-                          color: AppColors.lightHeading,
-                          size: 14,
+                          color: onPrimary,
+                          size: 13,
                         ),
                       ),
                     );
                   } else if (progress > 0.0) {
                     cellContent = SizedBox(
-                      width: 28,
-                      height: 28,
+                      width: 26,
+                      height: 26,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
                           SizedBox(
-                            width: 26,
-                            height: 26,
+                            width: 24,
+                            height: 24,
                             child: CircularProgressIndicator(
                               value: progress.clamp(0.0, 1.0),
-                              strokeWidth: 2.5,
+                              strokeWidth: 2.2,
                               strokeCap: StrokeCap.round,
                               color: primaryAccent,
                               backgroundColor: dividerColor,
@@ -354,8 +358,8 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                     );
                   } else {
                     cellContent = Container(
-                      width: 28,
-                      height: 28,
+                      width: 26,
+                      height: 26,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -363,16 +367,19 @@ class ActivityMonthCalendarCard extends StatelessWidget {
                             ? AppColors.primaryContainerColor(context)
                             : null,
                         border: Border.all(
-                          color: isToday ? primaryAccent : dividerColor,
-                          width: isToday ? 1.5 : 1,
+                          color: isToday
+                              ? primaryAccent
+                              : dividerColor.withValues(alpha: 0.75),
+                          width: isToday ? 1.5 : 0.9,
                         ),
                       ),
                       child: Text(
                         '$day',
                         style: AppTextStyles.micro.copyWith(
+                          fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
                           color: isToday
                               ? primaryAccent
-                              : (isFuture ? disabledColor : secondaryColor),
+                              : (isFuture ? disabledColor : headingColor),
                         ),
                       ),
                     );
@@ -380,7 +387,7 @@ class ActivityMonthCalendarCard extends StatelessWidget {
 
                   return Expanded(
                     child: SizedBox(
-                      height: 34,
+                      height: 30,
                       child: Center(child: cellContent),
                     ),
                   );
@@ -404,15 +411,26 @@ class _CalendarMonthNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Icon(icon, size: AppDimensions.iconSm),
-      color: AppTheme.primaryAccentColor(context),
-      disabledColor: AppTheme.textMutedColor(context),
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(
-        minWidth: AppDimensions.minTouchTarget,
-        minHeight: AppDimensions.minTouchTarget,
+    final enabled = onPressed != null;
+    return Material(
+      color: enabled
+          ? AppColors.primaryContainerColor(context)
+          : AppColors.surfaceSecondary(context),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(
+            icon,
+            size: 18,
+            color: enabled
+                ? AppTheme.primaryAccentColor(context)
+                : AppTheme.textMutedColor(context),
+          ),
+        ),
       ),
     );
   }

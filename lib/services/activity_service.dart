@@ -217,6 +217,8 @@ class ActivityService {
   }) async {
     await _activitiesCollection.doc(id).update({
       'isActive': true,
+      'isArchived': false,
+      'showPastHistory': true,
       'pausedAt': null,
       'resumeAt': null,
       'startDate': Timestamp.fromDate(startDate),
@@ -247,6 +249,7 @@ class ActivityService {
     int? focusDuration,
     int? defaultDurationMinutes,
     bool? isPomodoroFocusEnabled,
+    String? category,
     String? symbolType,
     String? symbolValue,
   }) async {
@@ -270,6 +273,7 @@ class ActivityService {
           defaultDurationMinutes > 0 ? defaultDurationMinutes : null;
     }
     if (isPomodoroFocusEnabled != null) updates['isPomodoroFocusEnabled'] = isPomodoroFocusEnabled;
+    if (category != null) updates['category'] = category;
     updates['symbolType'] = symbolType;
     updates['symbolValue'] = symbolValue;
 
@@ -353,8 +357,33 @@ class ActivityService {
     }
   }
 
-  Future<void> deleteActivity(String id) async {
-    await _activitiesCollection.doc(id).delete();
+  Future<void> deleteActivity(
+    String id, {
+    bool showPastHistory = true,
+  }) async {
+    await _activitiesCollection.doc(id).update({
+      'isArchived': true,
+      'isActive': false,
+      'showPastHistory': showPastHistory,
+      'pausedAt': Timestamp.now(),
+      'resumeAt': null,
+    });
+  }
+
+  Future<void> toggleShowPastHistory(
+    String id,
+    bool showPastHistory,
+  ) async {
+    await _activitiesCollection.doc(id).update({
+      'showPastHistory': showPastHistory,
+    });
+  }
+
+  Future<void> unarchiveActivity(String id) async {
+    await _activitiesCollection.doc(id).update({
+      'isArchived': false,
+      'showPastHistory': true,
+    });
   }
 
   Future<void> updateActivitySymbols(

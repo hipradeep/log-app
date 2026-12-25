@@ -93,6 +93,7 @@ class Budget {
   final DateTime? endDate;
   final bool repeat;
   final bool isActive;
+  final bool alertEnabled;
   final double alertThreshold; // 0.0–1.0, e.g. 0.7 = alert at 70% of limit
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -110,6 +111,7 @@ class Budget {
     this.endDate,
     this.repeat = true,
     this.isActive = true,
+    this.alertEnabled = true,
     this.alertThreshold = 0.7,
     this.createdAt,
     this.updatedAt,
@@ -185,6 +187,7 @@ class Budget {
       'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : Timestamp.now(),
       'repeat': repeat,
       'isActive': isActive,
+      'alertEnabled': alertEnabled,
       'alertThreshold': alertThreshold,
     };
   }
@@ -215,6 +218,7 @@ class Budget {
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
       repeat: data['repeat'] as bool? ?? true,
       isActive: data['isActive'] as bool? ?? data['checked'] as bool? ?? true,
+      alertEnabled: data['alertEnabled'] as bool? ?? true,
       alertThreshold: (data['alertThreshold'] as num?)?.toDouble() ?? 0.7,
     );
   }
@@ -260,6 +264,7 @@ class Budget {
           : (data['updatedAt'] is String ? DateTime.tryParse(data['updatedAt'] as String) : null),
       repeat: data['repeat'] as bool? ?? true,
       isActive: data['isActive'] as bool? ?? data['checked'] as bool? ?? true,
+      alertEnabled: data['alertEnabled'] as bool? ?? true,
       alertThreshold: (data['alertThreshold'] as num?)?.toDouble() ?? 0.7,
     );
   }
@@ -279,6 +284,7 @@ class Budget {
     DateTime? updatedAt,
     bool? repeat,
     bool? isActive,
+    bool? alertEnabled,
     double? alertThreshold,
   }) {
     return Budget(
@@ -296,6 +302,7 @@ class Budget {
       updatedAt: updatedAt ?? this.updatedAt,
       repeat: repeat ?? this.repeat,
       isActive: isActive ?? this.isActive,
+      alertEnabled: alertEnabled ?? this.alertEnabled,
       alertThreshold: alertThreshold ?? this.alertThreshold,
     );
   }

@@ -249,6 +249,7 @@ class CalendarSchedulerController extends ChangeNotifier {
     }
 
     final activitiesOnDay = _allActivities.where((activity) {
+      if (activity.isArchived && !activity.showPastHistory) return false;
       // Past days with real records stay visible even if the activity was
       // deactivated or rescheduled afterwards.
       if (isPast && recordedActivityIds.contains(activity.id)) return true;

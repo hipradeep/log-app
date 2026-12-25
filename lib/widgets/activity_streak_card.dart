@@ -37,47 +37,88 @@ class ActivityStreakCard extends StatelessWidget {
     final daysFromSunday = ref.weekday % 7;
     final weekStart = ref.subtract(Duration(days: daysFromSunday));
 
+    final primaryAccent = AppTheme.primaryAccentColor(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.cardPadding),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: AppComponents.cardDecoration(context),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Left: Longest Streak
+            // Left: Longest Streak flame
             Expanded(
+              flex: 3,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.local_fire_department_rounded,
-                        size: AppDimensions.iconSm,
-                        color: AppTheme.warningColor,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        '$longestStreak',
-                        style: AppTextStyles.heading1.copyWith(
-                          color: AppTheme.headingTextColor(context),
+                  SizedBox(
+                    width: 52,
+                    height: 54,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            size: const Size(52, 54),
+                            painter: _StreakFlamePainter(
+                              topColor: primaryAccent,
+                              bottomColor: AppTheme.primaryDark,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        longestStreak == 1 ? 'day' : 'days',
-                        style: AppTextStyles.label,
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.md),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$longestStreak',
+                                style: AppTextStyles.heading3.copyWith(
+                                  color: Theme.of(context).colorScheme.onPrimary,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                longestStreak == 1 ? 'DAY' : 'DAYS',
+                                style: AppTextStyles.micro.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary
+                                      .withValues(alpha: 0.9),
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.4,
+                                  height: 1.0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Longest Streak',
+                  Text.rich(
+                    TextSpan(
+                      style: AppTextStyles.micro.copyWith(
+                        color: AppTheme.headingTextColor(context),
+                      ),
+                      children: const [
+                        TextSpan(
+                          text: 'Longest ',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        TextSpan(
+                          text: 'Streak',
+                          style: TextStyle(fontWeight: FontWeight.w400),
+                        ),
+                      ],
+                    ),
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.caption,
                   ),
                 ],
               ),
@@ -89,31 +130,20 @@ class ActivityStreakCard extends StatelessWidget {
             ),
             // Right: Current Streak + weekly progress
             Expanded(
+              flex: 7,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        '$currentStreak',
-                        style: AppTextStyles.heading1.copyWith(
-                          color: AppTheme.primaryAccentColor(context),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        currentStreak == 1 ? 'day' : 'days',
-                        style: AppTextStyles.label,
-                      ),
-                    ],
+                  Text(
+                    '$currentStreak ${currentStreak == 1 ? 'day' : 'days'} streak',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: primaryAccent,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text('Current Streak', style: AppTextStyles.caption),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sm),
                   Builder(
                     builder: (context) {
                       final skippedDays = buildSkippedDaysSet(checkIns);
@@ -321,21 +351,21 @@ class _WeekDayRing extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 20,
-          height: 20,
+          width: 22,
+          height: 22,
           child: isComplete
               ? Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppTheme.successColor,
+                      color: AppTheme.primaryAccentColor(context),
                       width: 1.5,
                     ),
                   ),
                   child: Icon(
                     Icons.check_rounded,
-                    size: 12,
-                    color: AppTheme.successColor,
+                    size: 13,
+                    color: AppTheme.primaryAccentColor(context),
                   ),
                 )
               : isSkipped
@@ -363,13 +393,25 @@ class _WeekDayRing extends StatelessWidget {
                     ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
-            color: isToday
-                ? AppTheme.primaryAccentColor(context)
-                : AppTheme.textSecondaryColor(context),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.compactBadgeHorizontal,
+            vertical: AppSpacing.compactBadgeVertical,
+          ),
+          decoration: isToday
+              ? BoxDecoration(
+                  color: AppColors.primaryContainerColor(context),
+                  borderRadius: AppRadius.pillRadius,
+                )
+              : null,
+          child: Text(
+            label,
+            style: AppTextStyles.micro.copyWith(
+              fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+              color: isToday
+                  ? AppTheme.primaryAccentColor(context)
+                  : AppTheme.textSecondaryColor(context),
+            ),
           ),
         ),
       ],
@@ -415,5 +457,103 @@ class _RingProgressPainter extends CustomPainter {
     return oldDelegate.progress != progress ||
         oldDelegate.trackColor != trackColor ||
         oldDelegate.progressColor != progressColor;
+  }
+}
+
+class _StreakFlamePainter extends CustomPainter {
+  final Color topColor;
+  final Color bottomColor;
+
+  const _StreakFlamePainter({
+    required this.topColor,
+    required this.bottomColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final path = Path()
+      ..moveTo(w * 0.50, h * 0.04)
+      // Right side of center tip down to right valley
+      ..cubicTo(
+        w * 0.58,
+        h * 0.18,
+        w * 0.65,
+        h * 0.28,
+        w * 0.68,
+        h * 0.36,
+      )
+      // Right secondary tip
+      ..cubicTo(
+        w * 0.74,
+        h * 0.28,
+        w * 0.78,
+        h * 0.24,
+        w * 0.80,
+        h * 0.24,
+      )
+      // Right outer belly down to bottom
+      ..cubicTo(
+        w * 0.92,
+        h * 0.38,
+        w * 0.94,
+        h * 0.66,
+        w * 0.82,
+        h * 0.84,
+      )
+      // Rounded bottom
+      ..cubicTo(
+        w * 0.72,
+        h * 0.97,
+        w * 0.28,
+        h * 0.97,
+        w * 0.18,
+        h * 0.84,
+      )
+      // Left outer belly up to left secondary tip
+      ..cubicTo(
+        w * 0.06,
+        h * 0.66,
+        w * 0.08,
+        h * 0.38,
+        w * 0.20,
+        h * 0.22,
+      )
+      // Left valley into center tip
+      ..cubicTo(
+        w * 0.24,
+        h * 0.22,
+        w * 0.27,
+        h * 0.28,
+        w * 0.30,
+        h * 0.34,
+      )
+      ..cubicTo(
+        w * 0.35,
+        h * 0.22,
+        w * 0.42,
+        h * 0.14,
+        w * 0.50,
+        h * 0.04,
+      )
+      ..close();
+
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [topColor, bottomColor],
+      ).createShader(Rect.fromLTWH(0, 0, w, h))
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StreakFlamePainter oldDelegate) {
+    return oldDelegate.topColor != topColor ||
+        oldDelegate.bottomColor != bottomColor;
   }
 }

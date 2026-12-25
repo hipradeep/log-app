@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
+import 'package:flutter/foundation.dart';
 import '../models/budget.dart';
+import 'notification_service.dart';
 
 class BudgetService {
   final CollectionReference _budgetsCollection =
@@ -59,6 +61,7 @@ class BudgetService {
     String? scheduledTime,
     bool repeat = true,
     bool isActive = true,
+    bool alertEnabled = true,
     double alertThreshold = 0.7,
   }) async {
     final newItem = Budget(
@@ -74,6 +77,7 @@ class BudgetService {
       scheduledTime: scheduledTime,
       repeat: repeat,
       isActive: isActive,
+      alertEnabled: alertEnabled,
       alertThreshold: alertThreshold,
     );
     await _budgetsCollection.add(newItem.toFirestore());
@@ -92,6 +96,7 @@ class BudgetService {
     String? scheduledTime,
     bool? repeat,
     bool? isActive,
+    bool? alertEnabled,
     double? alertThreshold,
   }) async {
     final Map<String, dynamic> updates = {};
@@ -112,6 +117,7 @@ class BudgetService {
     if (isActive != null) {
       updates['isActive'] = isActive;
     }
+    if (alertEnabled != null) updates['alertEnabled'] = alertEnabled;
     if (alertThreshold != null) updates['alertThreshold'] = alertThreshold;
     await _budgetsCollection.doc(budgetId).update(updates);
   }
@@ -139,6 +145,54 @@ class BudgetService {
       'rawBody': null,
       'paymentMethod': paymentMethod,
     });
+
+    if (amount > 0) {
+      await _checkBudgetAlert(budgetId, amount);
+    }
+  }
+
+  Future<void> _checkBudgetAlert(String budgetId, double addedAmount) async {
+    try {
+      final budgetDoc = await _budgetsCollection.doc(budgetId).get();
+      if (!budgetDoc.exists) return;
+      final budget = Budget.fromFirestore(budgetDoc);
+      if (!budget.alertEnabled || !budget.isActive || budget.limit <= 0) {
+        return;
+      }
+
+      final txSnap = await _transactionsCollection
+          .where('budgetId', isEqualTo: budgetId)
+          .get();
+      final txs = txSnap.docs
+          .map((d) => Transaction.fromFirestore(d))
+          .toList(growable: false);
+      final newSpent = budget.spentForCurrentPeriod(txs);
+      final previousSpent = newSpent - addedAmount;
+      if (newSpent <= previousSpent) return;
+
+      final thresholdAmount = budget.limit * budget.alertThreshold;
+      final notifId = 800000 + (budgetId.hashCode.abs() % 100000);
+
+      if (previousSpent < budget.limit && newSpent >= budget.limit) {
+        await NotificationService.showSimpleInstantNotification(
+          id: notifId,
+          title: 'Budget Limit Reached: ${budget.name}',
+          body:
+              'Spent ₹${newSpent.toStringAsFixed(0)} of ₹${budget.limit.toStringAsFixed(0)} limit.',
+        );
+      } else if (previousSpent < thresholdAmount &&
+          newSpent >= thresholdAmount) {
+        final pct = (budget.alertThreshold * 100).round();
+        await NotificationService.showSimpleInstantNotification(
+          id: notifId,
+          title: 'Budget Alert ($pct%): ${budget.name}',
+          body:
+              'Spent ₹${newSpent.toStringAsFixed(0)} of ₹${budget.limit.toStringAsFixed(0)} limit.',
+        );
+      }
+    } catch (e) {
+      debugPrint('BudgetService _checkBudgetAlert error: $e');
+    }
   }
 
   Future<void> deleteTransaction(String transactionId) async {

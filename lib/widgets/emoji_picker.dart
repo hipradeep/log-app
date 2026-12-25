@@ -216,55 +216,68 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
     );
   }
 
-  Widget _buildIconsContent(BuildContext context, Color accent) {
+  List<Widget> _buildIconSlivers(BuildContext context, Color accent) {
+    const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 46,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 1,
+    );
     if (widget.iconCategories != null && widget.iconCategories!.isNotEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: widget.iconCategories!.entries.map((category) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.key.toUpperCase(),
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.textSecondaryColor(context),
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.9,
-                    fontSize: 11,
-                  ),
+      final slivers = <Widget>[];
+      for (final category in widget.iconCategories!.entries) {
+        final entries = category.value.entries.toList(growable: false);
+        slivers.add(
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 8),
+              child: Text(
+                category.key.toUpperCase(),
+                style: AppTextStyles.micro.copyWith(
+                  color: AppTheme.textSecondaryColor(context),
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
                 ),
-                const VGapSm(),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: category.value.entries
-                      .map(
-                        (entry) => _IconChip(
-                          icon: entry.value,
-                          isSelected: entry.key == _selected,
-                          accentColor: accent,
-                          onTap: () {
-                            setState(() => _selected = entry.key);
-                            Navigator.pop(context, entry.key);
-                          },
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
+              ),
             ),
-          );
-        }).toList(),
-      );
+          ),
+        );
+        slivers.add(
+          SliverPadding(
+            padding: const EdgeInsets.only(bottom: 10),
+            sliver: SliverGrid.builder(
+              gridDelegate: gridDelegate,
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return RepaintBoundary(
+                  child: _IconChip(
+                    icon: entry.value,
+                    isSelected: entry.key == _selected,
+                    accentColor: accent,
+                    onTap: () {
+                      setState(() => _selected = entry.key);
+                      Navigator.pop(context, entry.key);
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      }
+      return slivers;
     }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: widget.icons!.entries
-          .map(
-            (entry) => _IconChip(
+
+    final entries = widget.icons!.entries.toList(growable: false);
+    return [
+      SliverGrid.builder(
+        gridDelegate: gridDelegate,
+        itemCount: entries.length,
+        itemBuilder: (context, index) {
+          final entry = entries[index];
+          return RepaintBoundary(
+            child: _IconChip(
               icon: entry.value,
               isSelected: entry.key == _selected,
               accentColor: accent,
@@ -273,73 +286,81 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
                 Navigator.pop(context, entry.key);
               },
             ),
-          )
-          .toList(),
-    );
+          );
+        },
+      ),
+    ];
   }
 
-  Widget _buildEmojisContent(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: EmojiPicker.kEmojiCategories.entries.map((category) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                category.key.toUpperCase(),
-                style: AppTheme.bodySmall.copyWith(
-                  color: AppTheme.textSecondaryColor(context),
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.9,
-                  fontSize: 11,
-                ),
-              ),
-              const VGapSm(),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: category.value
-                    .map(
-                      (emoji) => _EmojiChip(
-                        emoji: emoji,
-                        isSelected: emoji == _selected,
-                        onTap: () {
-                          setState(() => _selected = emoji);
-                          Navigator.pop(context, emoji);
-                        },
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
+  List<Widget> _buildEmojiSlivers(BuildContext context) {
+    const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 46,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 1,
     );
+    final slivers = <Widget>[];
+    for (final category in EmojiPicker.kEmojiCategories.entries) {
+      final emojis = category.value;
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: Text(
+              category.key.toUpperCase(),
+              style: AppTextStyles.micro.copyWith(
+                color: AppTheme.textSecondaryColor(context),
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        ),
+      );
+      slivers.add(
+        SliverPadding(
+          padding: const EdgeInsets.only(bottom: 10),
+          sliver: SliverGrid.builder(
+            gridDelegate: gridDelegate,
+            itemCount: emojis.length,
+            itemBuilder: (context, index) {
+              final emoji = emojis[index];
+              return RepaintBoundary(
+                child: _EmojiChip(
+                  emoji: emoji,
+                  isSelected: emoji == _selected,
+                  onTap: () {
+                    setState(() => _selected = emoji);
+                    Navigator.pop(context, emoji);
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+    return slivers;
   }
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = AppTheme.borderColor(context);
-    final accent = widget.accentColor ?? AppTheme.primaryColor;
-    final bottomPadding = MediaQuery.paddingOf(context).bottom + 24;
+    final borderColor = AppColors.primaryBorderColor(context);
+    final accent = widget.accentColor ?? AppTheme.primaryAccentColor(context);
+    final bottomPadding = MediaQuery.paddingOf(context).bottom + AppSpacing.lg;
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surface(context),
+        color: AppColors.surface(context),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: borderColor, width: AppDimensions.borderWidth),
       ),
       child: _hasIconsTab
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SingleChildScrollView(
-                  controller: widget.scrollController,
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -348,7 +369,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
                           width: 36,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: borderColor,
+                            color: AppColors.divider(context),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -357,8 +378,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
                       Center(
                         child: Text(
                           _activeTab == 0 ? 'Pick an Icon' : 'Pick an Emoji',
-                          style: AppTheme.headingSmall
-                              .copyWith(fontWeight: FontWeight.bold),
+                          style: AppTextStyles.heading2,
                         ),
                       ),
                       const VGapMd(),
@@ -390,51 +410,86 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
                     onPageChanged: (index) =>
                         setState(() => _activeTab = index),
                     children: [
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(24, 8, 24, bottomPadding),
-                        child: _buildIconsContent(context, accent),
+                      _KeepAliveSliverTab(
+                        padding: EdgeInsets.fromLTRB(20, 4, 20, bottomPadding),
+                        slivers: _buildIconSlivers(context, accent),
                       ),
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(24, 8, 24, bottomPadding),
-                        child: _buildEmojisContent(context),
+                      _KeepAliveSliverTab(
+                        padding: EdgeInsets.fromLTRB(20, 4, 20, bottomPadding),
+                        slivers: _buildEmojiSlivers(context),
                       ),
                     ],
                   ),
                 ),
               ],
             )
-          : SingleChildScrollView(
+          : CustomScrollView(
               controller: widget.scrollController,
-              padding: EdgeInsets.fromLTRB(24, 16, 24, bottomPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: borderColor,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.divider(context),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const VGapMd(),
+                        Text(
+                          'Pick an Emoji',
+                          style: AppTextStyles.heading2,
+                        ),
+                      ],
                     ),
                   ),
-                  const VGapMd(),
-                  Center(
-                    child: Text(
-                      'Pick an Emoji',
-                      style: AppTheme.headingSmall
-                          .copyWith(fontWeight: FontWeight.bold),
-                    ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPadding),
+                  sliver: SliverMainAxisGroup(
+                    slivers: _buildEmojiSlivers(context),
                   ),
-                  const VGapLg(),
-                  _buildEmojisContent(context),
-                  const VGapLg(),
-                ],
-              ),
+                ),
+              ],
             ),
+    );
+  }
+}
+
+class _KeepAliveSliverTab extends StatefulWidget {
+  final EdgeInsetsGeometry padding;
+  final List<Widget> slivers;
+
+  const _KeepAliveSliverTab({
+    required this.padding,
+    required this.slivers,
+  });
+
+  @override
+  State<_KeepAliveSliverTab> createState() => _KeepAliveSliverTabState();
+}
+
+class _KeepAliveSliverTabState extends State<_KeepAliveSliverTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: widget.padding,
+          sliver: SliverMainAxisGroup(slivers: widget.slivers),
+        ),
+      ],
     );
   }
 }
@@ -528,25 +583,24 @@ class _IconChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 40,
-        height: 40,
+      child: Container(
         decoration: BoxDecoration(
-          color: isSelected ? accentColor : AppTheme.subtleFillColor(context),
+          color: isSelected
+              ? accentColor
+              : AppColors.surfaceSecondary(context),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected
                 ? accentColor
-                : AppTheme.borderColor(context).withValues(alpha: 0.4),
-            width: isSelected ? 2 : 1,
+                : AppColors.divider(context),
+            width: isSelected ? 1.5 : AppDimensions.borderWidth,
           ),
         ),
         child: Icon(
           icon,
           size: 19,
           color: isSelected
-              ? Colors.white
+              ? Theme.of(context).colorScheme.onPrimary
               : AppTheme.textSecondaryColor(context),
         ),
       ),
@@ -569,22 +623,20 @@ class _EmojiChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 40,
-        height: 40,
+      child: Container(
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.primaryColor.withValues(alpha: 0.15)
-              : AppTheme.subtleFillColor(context),
+              ? AppColors.primaryContainerColor(context)
+              : AppColors.surfaceSecondary(context),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected
-                ? AppTheme.primaryColor
-                : AppTheme.borderColor(context).withValues(alpha: 0.4),
-            width: isSelected ? 2 : 1,
+                ? primaryAccent
+                : AppColors.divider(context),
+            width: isSelected ? 1.5 : AppDimensions.borderWidth,
           ),
         ),
         child: Center(

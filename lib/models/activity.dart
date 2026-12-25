@@ -42,6 +42,12 @@ class Activity {
   // Optional scheduled date to automatically resume a paused activity
   final DateTime? resumeAt;
 
+  // Whether the activity is archived (soft-deleted, preserving all records)
+  final bool isArchived;
+
+  // Whether archived activity's past history appears in Grid & Calendar
+  final bool showPastHistory;
+
   /// Whether this activity type supports sub-tasks.
   /// Derived from trackingType: multiple has sub-tasks, single does not.
   bool get hasSubTasks => trackingType == 'multiple';
@@ -71,6 +77,8 @@ class Activity {
     this.isPomodoroFocusEnabled = false,
     this.pausedAt,
     this.resumeAt,
+    this.isArchived = false,
+    this.showPastHistory = true,
   });
 
   // Convert to Firestore Map
@@ -98,6 +106,8 @@ class Activity {
       'isPomodoroFocusEnabled': isPomodoroFocusEnabled,
       'pausedAt': pausedAt != null ? Timestamp.fromDate(pausedAt!) : null,
       'resumeAt': resumeAt != null ? Timestamp.fromDate(resumeAt!) : null,
+      'isArchived': isArchived,
+      'showPastHistory': showPastHistory,
     };
   }
 
@@ -154,6 +164,8 @@ class Activity {
       isPomodoroFocusEnabled: data['isPomodoroFocusEnabled'] as bool? ?? false,
       pausedAt: (data['pausedAt'] as Timestamp?)?.toDate(),
       resumeAt: (data['resumeAt'] as Timestamp?)?.toDate(),
+      isArchived: data['isArchived'] as bool? ?? false,
+      showPastHistory: data['showPastHistory'] as bool? ?? true,
     );
   }
 
@@ -182,6 +194,8 @@ class Activity {
     bool? isPomodoroFocusEnabled,
     DateTime? pausedAt,
     DateTime? resumeAt,
+    bool? isArchived,
+    bool? showPastHistory,
   }) {
     return Activity(
       id: id ?? this.id,
@@ -207,6 +221,8 @@ class Activity {
       isPomodoroFocusEnabled: isPomodoroFocusEnabled ?? this.isPomodoroFocusEnabled,
       pausedAt: pausedAt ?? this.pausedAt,
       resumeAt: resumeAt ?? this.resumeAt,
+      isArchived: isArchived ?? this.isArchived,
+      showPastHistory: showPastHistory ?? this.showPastHistory,
     );
   }
 
@@ -235,6 +251,8 @@ class Activity {
       'isPomodoroFocusEnabled': isPomodoroFocusEnabled,
       'pausedAt': pausedAt?.toIso8601String(),
       'resumeAt': resumeAt?.toIso8601String(),
+      'isArchived': isArchived,
+      'showPastHistory': showPastHistory,
     };
   }
 
@@ -265,6 +283,8 @@ class Activity {
       isPomodoroFocusEnabled: json['isPomodoroFocusEnabled'] as bool? ?? false,
       pausedAt: json['pausedAt'] != null ? DateTime.parse(json['pausedAt'] as String) : null,
       resumeAt: json['resumeAt'] != null ? DateTime.parse(json['resumeAt'] as String) : null,
+      isArchived: json['isArchived'] as bool? ?? false,
+      showPastHistory: json['showPastHistory'] as bool? ?? true,
     );
   }
 }

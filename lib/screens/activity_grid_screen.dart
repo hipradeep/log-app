@@ -267,6 +267,7 @@ class _ActivityGridScreenState extends State<ActivityGridScreen> {
                   final monthStart = DateTime(_selectedYear, _selectedMonth, 1);
                   final monthEnd = DateTime(_selectedYear, _selectedMonth, _daysInMonth);
                   final activities = allActivities.where((a) {
+                    if (a.isArchived && !a.showPastHistory) return false;
                     if (checkInActivityIds.contains(a.id)) return true;
                     if (!a.isActive) {
                       if (a.pausedAt == null) return false;

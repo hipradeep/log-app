@@ -39,7 +39,7 @@ class AppTextStyles {
   // === Design-system tokens per brightness ===
 
   static TextStyle _display(Brightness b) => _style(
-        size: 32,
+        size: 28,
         weight: FontWeight.w700,
         color: _heading(b),
         height: 1.2,
@@ -47,7 +47,7 @@ class AppTextStyles {
       );
 
   static TextStyle _heading1(Brightness b) => _style(
-        size: 24,
+        size: 22,
         weight: FontWeight.w700,
         color: _heading(b),
         height: 1.25,
@@ -55,7 +55,7 @@ class AppTextStyles {
       );
 
   static TextStyle _heading2(Brightness b) => _style(
-        size: 20,
+        size: 18,
         weight: FontWeight.w700,
         color: _heading(b),
         height: 1.3,
@@ -63,56 +63,56 @@ class AppTextStyles {
       );
 
   static TextStyle _heading3(Brightness b) => _style(
-        size: 18,
+        size: 14,
         weight: FontWeight.w600,
         color: _heading(b),
         height: 1.35,
       );
 
   static TextStyle _bodyLarge(Brightness b) => _style(
-        size: 17,
+        size: 15,
         weight: FontWeight.w500,
         color: _text(b),
         height: 1.45,
       );
 
   static TextStyle _bodyMedium(Brightness b) => _style(
-        size: 16,
+        size: 14,
         weight: FontWeight.w500,
         color: _text(b),
         height: 1.45,
       );
 
   static TextStyle _bodyRegular(Brightness b) => _style(
-        size: 15,
+        size: 14,
         weight: FontWeight.w400,
         color: _text(b),
         height: 1.5,
       );
 
   static TextStyle _label(Brightness b) => _style(
-        size: 14,
+        size: 12,
         weight: FontWeight.w500,
         color: _secondary(b),
         height: 1.35,
       );
 
   static TextStyle _caption(Brightness b) => _style(
-        size: 12,
+        size: 10,
         weight: FontWeight.w400,
         color: _secondary(b),
         height: 1.35,
       );
 
   static TextStyle _micro(Brightness b) => _style(
-        size: 11,
+        size: 10,
         weight: FontWeight.w500,
         color: _secondary(b),
         height: 1.3,
       );
 
   static TextStyle _buttonLabel(Brightness b) => GoogleFonts.inter(
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
         height: 1.2,
       );
@@ -153,6 +153,13 @@ class AppTextStyles {
 
   /// Primary button label (16sp, SemiBold, Inter).
   static TextStyle get buttonLabel => _buttonLabel(_activeBrightness);
+
+  /// 8sp / 600 — Compact inline pill badges.
+  static TextStyle get compactBadge => _micro(_activeBrightness).copyWith(
+        fontSize: 8,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.25,
+      );
 
   /// Builds a centralized [TextTheme] for a given brightness.
   static TextTheme textTheme(Brightness brightness) {

@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import '../models/activity.dart';
 import '../widgets/app_popup_menu_button.dart';
-import '../widgets/app_text_action_button.dart';
-import '../widgets/duration_preset_selector.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/pause_activity_sheet.dart';
 import 'manage_labels_screen.dart';
@@ -26,6 +23,7 @@ class AddActivityScreen extends StatefulWidget {
     int focusDuration,
     int? defaultDurationMinutes,
     bool isPomodoroFocusEnabled,
+    String? category,
     String? symbolType,
     String? symbolValue,
   }) onAdd;
@@ -44,6 +42,7 @@ class AddActivityScreen extends StatefulWidget {
     int focusDuration,
     int? defaultDurationMinutes,
     bool isPomodoroFocusEnabled,
+    String? category,
     String? symbolType,
     String? symbolValue,
   })? onEdit;
@@ -81,13 +80,22 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
   int _points = 10;
   int _focusDuration = 25;
   int? _defaultDurationMinutes;
-  bool _defaultDurationExpanded = false;
   bool _isPomodoroFocusEnabled = false;
-  bool _dateRangeExpanded = false;
-  bool _optionsExpanded = false;
-  bool _weightExpanded = false;
-  bool _rewardExpanded = false;
+  bool _repeatDaysExpanded = false;
+  bool _categoryExpanded = false;
+  bool _durationExpanded = false;
+  bool _showAddTaskInput = false;
+  String _category = 'Habit';
   String? _symbolValue;
+
+  static const List<(String, IconData)> _categoryItems = [
+    ('Habit', Icons.autorenew_rounded),
+    ('Work', Icons.work_outline_rounded),
+    ('Health', Icons.favorite_border_rounded),
+    ('Goal', Icons.flag_outlined),
+    ('Study', Icons.menu_book_rounded),
+    ('Other', Icons.grid_view_rounded),
+  ];
 
   // Schedule fields
   List<int> _repeatDays = [1, 2, 3, 4, 5, 6, 7];
@@ -127,9 +135,17 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
       _focusDuration = a.focusDuration;
       _defaultDurationMinutes = a.defaultDurationMinutes;
       _isPomodoroFocusEnabled = a.isPomodoroFocusEnabled;
+      _category = (a.category != null && a.category!.trim().isNotEmpty)
+          ? a.category!.trim()
+          : 'Habit';
       _symbolValue = a.symbolValue;
-    } else if (widget.initialTrackingType != null) {
-      _trackingType = widget.initialTrackingType!;
+    } else {
+      if (widget.initialTrackingType != null) {
+        _trackingType = widget.initialTrackingType!;
+      }
+      if (_reminderEnabled) {
+        _scheduledTime = const TimeOfDay(hour: 8, minute: 0);
+      }
     }
 
   }
@@ -189,7 +205,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
       return;
     }
 
-    final timeStr = _trackingType == 'multiple' ? null : _formatTimeOfDay(_scheduledTime);
+    final timeStr = _formatTimeOfDay(_scheduledTime);
     final finalSubTasks = _trackingType == 'multiple'
         ? _subTasks
         : (_trackingType == 'single'
@@ -218,6 +234,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         focusDuration: _focusDuration,
         defaultDurationMinutes: _defaultDurationMinutes ?? 0,
         isPomodoroFocusEnabled: _isPomodoroFocusEnabled,
+        category: _category,
         symbolType: _symbolValue != null
             ? (HourLogLabelConfig.isEmoji(_symbolValue!) ? 'emoji' : 'icon')
             : null,
@@ -240,6 +257,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         focusDuration: _focusDuration,
         defaultDurationMinutes: _defaultDurationMinutes ?? 0,
         isPomodoroFocusEnabled: _isPomodoroFocusEnabled,
+        category: _category,
         symbolType: _symbolValue != null
             ? (HourLogLabelConfig.isEmoji(_symbolValue!) ? 'emoji' : 'icon')
             : null,
@@ -370,13 +388,35 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         showScaffold: true,
         isScrollable: true,
         title: widget.initialActivity != null ? 'Edit Activity' : 'New Activity',
+        titleStyle: AppTextStyles.heading2,
         showBackButton: true,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.compactScreenHorizontalPadding,
+          vertical: AppSpacing.md,
+        ),
         actions: [
           if (widget.initialActivity == null || widget.initialActivity!.isActive)
-            AppTextActionButton(
-              label: 'Save',
-              onPressed: _submit,
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: FilledButton(
+                onPressed: _submit,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.primaryAccentColor(context),
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.xs,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.pillRadius,
+                  ),
+                  textStyle: AppTextStyles.label.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('Save'),
+              ),
             ),
           if (widget.initialActivity != null) ...[
             AppPopupMenuButton(
@@ -401,28 +441,34 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
                         Icon(
                           isInactive ? Icons.play_arrow_rounded : Icons.pause_rounded,
                           color: isInactive ? AppTheme.successColor : AppTheme.warningColor,
-                          size: 20,
+                          size: AppDimensions.iconSm,
                         ),
-                        const SizedBox(width: 12),
+                        const HGapMd(),
                         Text(
                           isInactive ? 'Activate Tracking' : 'Pause Activity',
-                          style: TextStyle(
+                          style: AppTextStyles.label.copyWith(
                             color: isInactive ? AppTheme.successColor : AppTheme.warningColor,
-                            fontWeight: isInactive ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isInactive ? FontWeight.w600 : FontWeight.w500,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const PopupMenuItem<String>(
+                  PopupMenuItem<String>(
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline_rounded, color: Colors.red, size: 20),
-                        SizedBox(width: 12),
+                        Icon(
+                          Icons.archive_outlined,
+                          color: AppTheme.errorColor,
+                          size: AppDimensions.iconSm,
+                        ),
+                        const HGapMd(),
                         Text(
-                          'Delete Activity',
-                          style: TextStyle(color: Colors.red),
+                          'Archive Activity',
+                          style: AppTextStyles.label.copyWith(
+                            color: AppTheme.errorColor,
+                          ),
                         ),
                       ],
                     ),
@@ -434,358 +480,867 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         ],
 
         children: [
-          // Text Field
-          _buildInputField(),
-          const VGapLg(),
+          // 1. Top Activity Info Card (Icon + Name + Type + Description + Base Reward)
+          _buildTopInfoCard(),
 
-          // Activity Type
-          _buildSectionLabel('ACTIVITY TYPE', icon: Icons.category_rounded),
-          const VGapSm(),
-          _buildTypeChips(),
-          const VGapMd(),
-          _buildTypeDescription(),
-
-          // Show recurring tasks input for Multiple
+          // 2. Tasks (for Multiple tracking)
           if (_trackingType == 'multiple') ...[
-            const VGapLg(),
-            _buildSectionLabel('RECURRING TASKS (REQUIRED)', icon: Icons.checklist_rounded),
+            const SizedBox(height: AppSpacing.md),
+            _buildSectionLabel('Tasks', icon: Icons.format_list_bulleted_rounded),
             const VGapSm(),
             _buildSubTaskTemplatesField(),
           ],
-          const VGapLg(),
 
-          // Repeat Days
-          _buildSectionLabel('REPEAT DAYS', icon: Icons.repeat_rounded),
+          // 3. Schedule & Settings
+          const SizedBox(height: AppSpacing.md),
+          _buildSectionLabel('Schedule & Settings', icon: Icons.settings_rounded),
           const VGapSm(),
-          _buildRepeatDaysRow(),
-          const VGapLg(),
-
-          // Remind Me At (Only for Single activities)
-          if (_trackingType == 'single') ...[
-            _buildTimePickerRow(),
-            const VGapLg(),
-          ],
-
-          // Description (always visible)
-          _buildSectionLabel('DESCRIPTION', icon: Icons.notes_rounded),
-          const VGapSm(),
-          _buildDescriptionInputField(),
-          const VGapLg(),
-
-          // Settings
-          _buildSectionLabel('SETTINGS', icon: Icons.settings_rounded),
-          const VGapXs(),
-
-          // Start & End Date
-          _CollapsibleSection(
-            icon: Icons.date_range_rounded,
-            label: 'Date Range',
-            summary: (_startDate != null || _endDate != null)
-                ? '${_startDate != null ? DateFormat('MMM d').format(_startDate!) : 'Now'} – ${_endDate != null ? DateFormat('MMM d').format(_endDate!) : 'Ongoing'}'
-                : 'Optional',
-            expanded: _dateRangeExpanded,
-            onToggle: () =>
-                setState(() => _dateRangeExpanded = !_dateRangeExpanded),
-            child: _buildDateRangeRow(),
-          ),
-          Divider(
-            color: AppTheme.borderColor(context).withValues(alpha: 0.45),
-            height: 8,
-          ),
-
-          // Options
-          _CollapsibleSection(
-            icon: Icons.tune_rounded,
-            label: 'Options',
-            summary: _reminderEnabled ? 'Reminders' : 'Custom',
-            expanded: _optionsExpanded,
-            onToggle: () =>
-                setState(() => _optionsExpanded = !_optionsExpanded),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _MinimalToggleRow(
-                  icon: Icons.notifications_active_rounded,
-                  iconColor: _reminderEnabled
-                      ? AppTheme.primaryAccentColor(context)
-                      : AppTheme.textSecondaryColor(context),
-                  title: 'Reminders Enabled',
-                  subtitle: 'Receive alarm notifications for this activity',
-                  value: _reminderEnabled,
-                  onChanged: (val) => setState(() => _reminderEnabled = val),
-                ),
-              ],
-            ),
-          ),
-
-          Divider(
-            color: AppTheme.borderColor(context).withValues(alpha: 0.45),
-            height: 8,
-          ),
-
-          // Weight / Priority
-          _CollapsibleSection(
-            icon: Icons.flag_rounded,
-            label: 'Weight / Priority',
-            summary: '${_weight.toStringAsFixed(1)}x',
-            expanded: _weightExpanded,
-            onToggle: () => setState(() => _weightExpanded = !_weightExpanded),
-            child: _buildWeightSelector(),
-          ),
-
-          Divider(
-            color: AppTheme.borderColor(context).withValues(alpha: 0.45),
-            height: 8,
-          ),
-
-          // Base Points / XP
-          _CollapsibleSection(
-            icon: Icons.star_rounded,
-            label: 'Base Reward',
-            summary: '+$_points XP',
-            expanded: _rewardExpanded,
-            onToggle: () => setState(() => _rewardExpanded = !_rewardExpanded),
-            child: _buildPointsSelector(),
-          ),
-          Divider(
-            color: AppTheme.borderColor(context).withValues(alpha: 0.45),
-            height: 8,
-          ),
-          _CollapsibleSection(
-            icon: Icons.schedule_rounded,
-            label: 'Default Log Duration',
-            summary: _defaultDurationMinutes == null
-                ? 'Off'
-                : (_defaultDurationMinutes! < 60
-                    ? '${_defaultDurationMinutes}m'
-                    : '${_defaultDurationMinutes! ~/ 60}h'),
-            expanded: _defaultDurationExpanded,
-            onToggle: () => setState(
-              () => _defaultDurationExpanded = !_defaultDurationExpanded,
-            ),
-            child: _buildDefaultDurationSelector(),
-          ),
-          const VGapLg(),
+          _buildScheduleAndSettingsCard(),
+          const VGapXl(),
         ],
       ),
     );
   }
 
-  Widget _buildDefaultDurationSelector() {
-    return DurationPresetSelector(
-      selectedMinutes: _defaultDurationMinutes,
-      onClear: () => setState(() => _defaultDurationMinutes = null),
-      onSelected: (minutes) => setState(
-        () => _defaultDurationMinutes =
-            _defaultDurationMinutes == minutes ? null : minutes,
+  Widget _buildTopInfoCard() {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final divider = Divider(
+      height: 1,
+      thickness: AppDimensions.borderWidth,
+      color: AppColors.divider(context),
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: AppComponents.largeCardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Icon + Activity Name
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              GestureDetector(
+                onTap: _pickIcon,
+                onLongPress: _symbolValue != null
+                    ? () => setState(() => _symbolValue = null)
+                    : null,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: AppComponents.iconContainerDecoration(context)
+                          .copyWith(
+                        border: Border.all(
+                          color: AppColors.primaryBorderColor(context),
+                          width: AppDimensions.borderWidth,
+                        ),
+                      ),
+                      child: _symbolValue != null && _symbolValue!.isNotEmpty
+                          ? HourLogLabelConfig.buildSymbol(
+                              _symbolValue!,
+                              size: 32,
+                              color: primaryAccent,
+                            )
+                          : Icon(
+                              Icons.add_reaction_outlined,
+                              color: primaryAccent,
+                              size: 28,
+                            ),
+                    ),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: primaryAccent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.surface(context),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.edit_rounded,
+                          size: 12,
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: AppDimensions.borderWidth,
+                height: 52,
+                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                color: AppColors.divider(context),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Activity Name',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppTheme.textSecondaryColor(context),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    AppComponents.textField(
+                      context,
+                      controller: _activityNameController,
+                      focusNode: _focusNode,
+                      hintText: 'Enter activity name...',
+                      style: AppTextStyles.heading2.copyWith(
+                        color: AppTheme.headingTextColor(context),
+                      ),
+                      keyboardType: TextInputType.text,
+                      minLines: 1,
+                      maxLines: 3,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const VGapMd(),
+          // Description (optional)
+          Text(
+            'Description (optional)',
+            style: AppTextStyles.label.copyWith(
+              color: AppTheme.headingTextColor(context),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          AppComponents.textField(
+            context,
+            controller: _descriptionController,
+            hintText: 'Enter activity description...',
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 200,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+          ),
+          const VGapSm(),
+          divider,
+          // Activity Type row
+          SizedBox(
+            height: AppDimensions.settingRowHeight,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.layers_rounded,
+                  size: AppDimensions.iconSm,
+                  color: AppTheme.textSecondaryColor(context),
+                ),
+                const HGapSm(),
+                Text(
+                  'Activity Type',
+                  style: AppTextStyles.label.copyWith(
+                    color: AppTheme.textPrimaryColor(context),
+                  ),
+                ),
+                const HGapSm(),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      _buildTypeChip(
+                        'Single',
+                        'single',
+                        Icons.check_circle_outline_rounded,
+                      ),
+                      const HGapSm(),
+                      _buildTypeChip(
+                        'Checklist',
+                        'multiple',
+                        Icons.checklist_rounded,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          divider,
+          // Category row
+          _buildCategoryRow(),
+        ],
       ),
     );
   }
 
-  Widget _buildDescriptionInputField() {
-    final borderColor = AppTheme.borderColor(context).withValues(alpha: 0.55);
-    return TextField(
-      controller: _descriptionController,
-      maxLines: null,
-      minLines: 3,
-      keyboardType: TextInputType.multiline,
-      textInputAction: TextInputAction.newline,
-      textCapitalization: TextCapitalization.sentences,
-      style: TextStyle(
-        color: AppTheme.textPrimaryColor(context),
-        fontSize: 14,
-      ),
-      decoration: InputDecoration(
-        hintText: 'Enter activity description (optional)...',
-        hintStyle: TextStyle(
-          color: AppTheme.hintColor(context),
-          fontSize: 14,
-        ),
-        filled: false,
-        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-        border: UnderlineInputBorder(
-          borderSide: BorderSide(color: borderColor, width: 1),
-        ),
-        enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: borderColor, width: 1),
-        ),
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(
-            color: AppTheme.primaryColor.withValues(alpha: 0.6),
-            width: 1.2,
+  Widget _buildCategoryRow() {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final items = _categoryItems.any((e) => e.$1 == _category)
+        ? _categoryItems
+        : <(String, IconData)>[
+            (_category, Icons.label_outline_rounded),
+            ..._categoryItems,
+          ];
+    final selectedIcon = items
+        .firstWhere(
+          (e) => e.$1 == _category,
+          orElse: () => (_category, Icons.label_outline_rounded),
+        )
+        .$2;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _categoryExpanded = !_categoryExpanded),
+          borderRadius: AppRadius.inputRadius,
+          child: SizedBox(
+            height: AppDimensions.settingRowHeight,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.category_rounded,
+                  size: AppDimensions.iconSm,
+                  color: AppTheme.textSecondaryColor(context),
+                ),
+                const HGapSm(),
+                Expanded(
+                  child: Text(
+                    'Category',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.textPrimaryColor(context),
+                    ),
+                  ),
+                ),
+                Icon(
+                  selectedIcon,
+                  size: 15,
+                  color: primaryAccent,
+                ),
+                const HGapXs(),
+                Text(
+                  _category,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppTheme.headingTextColor(context),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const HGapXs(),
+                Icon(
+                  _categoryExpanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.chevron_right_rounded,
+                  size: 18,
+                  color: AppTheme.textMutedColor(context),
+                ),
+              ],
+            ),
           ),
+        ),
+        if (_categoryExpanded)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: items.map((item) {
+                final name = item.$1;
+                final icon = item.$2;
+                final isSelected = _category == name;
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _category = name;
+                    _categoryExpanded = false;
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 68,
+                    height: 58,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.primaryContainerColor(context)
+                          : AppColors.surfaceSecondary(context),
+                      borderRadius: AppRadius.inputRadius,
+                      border: Border.all(
+                        color: isSelected
+                            ? primaryAccent
+                            : AppColors.divider(context),
+                        width: isSelected ? 1.4 : AppDimensions.borderWidth,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 18,
+                          color: isSelected
+                              ? primaryAccent
+                              : AppTheme.textSecondaryColor(context),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.micro.copyWith(
+                            color: isSelected
+                                ? primaryAccent
+                                : AppTheme.textPrimaryColor(context),
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildXpStepper() {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final canDecrease = _points > 5;
+    final canIncrease = _points < 500;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSecondary(context),
+        borderRadius: AppRadius.pillRadius,
+        border: Border.all(
+          color: AppColors.primaryBorderColor(context),
+          width: AppDimensions.borderWidth,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildStepperButton(
+            icon: Icons.remove_rounded,
+            enabled: canDecrease,
+            onTap: canDecrease
+                ? () => setState(() => _points = (_points - 5).clamp(5, 500))
+                : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Text(
+              '$_points XP',
+              style: AppTextStyles.label.copyWith(
+                color: AppTheme.headingTextColor(context),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          _buildStepperButton(
+            icon: Icons.add_rounded,
+            enabled: canIncrease,
+            color: primaryAccent,
+            onTap: canIncrease
+                ? () => setState(() => _points = (_points + 5).clamp(5, 500))
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStepperButton({
+    required IconData icon,
+    required bool enabled,
+    Color? color,
+    VoidCallback? onTap,
+  }) {
+    return Material(
+      color: AppColors.primaryContainerColor(context),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 26,
+          height: 26,
+          child: Icon(
+            icon,
+            size: 16,
+            color: enabled
+                ? (color ?? AppTheme.primaryAccentColor(context))
+                : AppTheme.textMutedColor(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScheduleAndSettingsCard() {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final divider = Divider(
+      height: 1,
+      indent: 28,
+      thickness: AppDimensions.borderWidth,
+      color: AppColors.divider(context),
+    );
+
+    final repeatSummary = _repeatDays.toSet().length == 7
+        ? 'Every day'
+        : _repeatDays.map((d) => _dayLabels[d - 1]).join(', ');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: AppComponents.cardDecoration(context),
+      child: Column(
+        children: [
+          // Repeat Days
+          InkWell(
+            onTap: () =>
+                setState(() => _repeatDaysExpanded = !_repeatDaysExpanded),
+            borderRadius: AppRadius.inputRadius,
+            child: SizedBox(
+              height: AppDimensions.settingRowHeight,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.repeat_rounded,
+                    size: AppDimensions.iconSm,
+                    color: AppTheme.textSecondaryColor(context),
+                  ),
+                  const HGapSm(),
+                  Expanded(
+                    child: Text(
+                      'Repeat Days',
+                      style: AppTextStyles.label.copyWith(
+                        color: AppTheme.textPrimaryColor(context),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    repeatSummary,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.headingTextColor(context),
+                    ),
+                  ),
+                  const HGapXs(),
+                  Icon(
+                    _repeatDaysExpanded
+                        ? Icons.keyboard_arrow_down_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppTheme.textMutedColor(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_repeatDaysExpanded) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: _buildRepeatDaysRow(),
+            ),
+          ],
+          divider,
+          // Start Date
+          _buildScheduleRow(
+            icon: Icons.calendar_today_rounded,
+            label: 'Start Date',
+            value: _startDate != null
+                ? DateFormat('MMM d, yyyy').format(_startDate!)
+                : 'Not set',
+            onTap: () => _pickDate(isStart: true),
+            onClear: _startDate != null
+                ? () => setState(() => _startDate = null)
+                : null,
+          ),
+          divider,
+          // End Date
+          _buildScheduleRow(
+            icon: Icons.event_rounded,
+            label: 'End Date',
+            value: _endDate != null
+                ? DateFormat('MMM d, yyyy').format(_endDate!)
+                : 'Ongoing',
+            onTap: () => _pickDate(isStart: false),
+            onClear: _endDate != null
+                ? () => setState(() => _endDate = null)
+                : null,
+          ),
+          divider,
+          // Reminder Enabled
+          SizedBox(
+            height: AppDimensions.settingRowHeight,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.notifications_active_rounded,
+                  size: AppDimensions.iconSm,
+                  color: AppTheme.textSecondaryColor(context),
+                ),
+                const HGapSm(),
+                Expanded(
+                  child: Text(
+                    'Reminder Enabled',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.textPrimaryColor(context),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 24,
+                  child: Transform.scale(
+                    scale: 0.74,
+                    alignment: Alignment.centerRight,
+                    child: Switch.adaptive(
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      value: _reminderEnabled,
+                      activeTrackColor: primaryAccent,
+                      activeThumbColor: Theme.of(context).colorScheme.onPrimary,
+                      inactiveThumbColor:
+                          AppTheme.switchInactiveThumbColor(context),
+                      inactiveTrackColor:
+                          AppTheme.switchInactiveTrackColor(context),
+                      onChanged: (val) =>
+                          setState(() => _reminderEnabled = val),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          divider,
+          _buildScheduleRow(
+            icon: Icons.access_time_rounded,
+            label: 'Reminder Time',
+            value: _scheduledTime != null
+                ? _formatTimeForDisplay(_scheduledTime!)
+                : 'Select time',
+            enabled: _reminderEnabled,
+            onTap: _pickTime,
+            onClear: _scheduledTime != null
+                ? () => setState(() => _scheduledTime = null)
+                : null,
+          ),
+          divider,
+          _buildWeightDropdownRow(),
+          divider,
+          SizedBox(
+            height: AppDimensions.settingRowHeight,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.stars_rounded,
+                  size: AppDimensions.iconSm,
+                  color: AppTheme.textSecondaryColor(context),
+                ),
+                const HGapSm(),
+                Expanded(
+                  child: Text(
+                    'Base Reward (XP)',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.textPrimaryColor(context),
+                    ),
+                  ),
+                ),
+                _buildXpStepper(),
+              ],
+            ),
+          ),
+          divider,
+          _buildDurationSliderRow(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeightDropdownRow() {
+    final options = <(double, String, Color)>[
+      (1.0, 'Low', AppTheme.successColor),
+      (2.0, 'Medium', AppTheme.warningColor),
+      (3.0, 'High', AppTheme.errorColor),
+    ];
+
+    return SizedBox(
+      height: AppDimensions.settingRowHeight,
+      child: Row(
+        children: [
+          Icon(
+            Icons.flag_rounded,
+            size: AppDimensions.iconSm,
+            color: AppTheme.textSecondaryColor(context),
+          ),
+          const HGapSm(),
+          Expanded(
+            child: Text(
+              'Weight / Priority',
+              style: AppTextStyles.label.copyWith(
+                color: AppTheme.textPrimaryColor(context),
+              ),
+            ),
+          ),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<double>(
+              value: _weight,
+              isDense: true,
+              borderRadius: AppRadius.cardRadius,
+              dropdownColor: AppColors.surface(context),
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: AppTheme.textMutedColor(context),
+              ),
+              items: options.map((opt) {
+                return DropdownMenuItem<double>(
+                  value: opt.$1,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: opt.$3,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        opt.$2,
+                        style: AppTextStyles.label.copyWith(
+                          color: AppTheme.headingTextColor(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _weight = val);
+                  setState(() {
+                    _weight = val;
+                    if (val >= 3.0) {
+                      _points = 50;
+                    } else if (val >= 2.0) {
+                      _points = 25;
+                    } else {
+                      _points = 10;
+                    }
+                  });
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDurationSliderRow() {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final minutes = (_defaultDurationMinutes ?? 0).clamp(0, 180);
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    final formatted = minutes == 0
+        ? 'Off'
+        : (h == 0 ? '${m}m' : (m == 0 ? '${h}h' : '${h}h ${m}m'));
+
+    return Column(
+      children: [
+        InkWell(
+          onTap: () => setState(() => _durationExpanded = !_durationExpanded),
+          borderRadius: AppRadius.inputRadius,
+          child: SizedBox(
+            height: AppDimensions.settingRowHeight,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.schedule_rounded,
+                  size: AppDimensions.iconSm,
+                  color: AppTheme.textSecondaryColor(context),
+                ),
+                const HGapSm(),
+                Expanded(
+                  child: Text(
+                    'Default Log Duration',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.textPrimaryColor(context),
+                    ),
+                  ),
+                ),
+                Text(
+                  formatted,
+                  style: AppTextStyles.label.copyWith(
+                    color: minutes > 0
+                        ? primaryAccent
+                        : AppTheme.headingTextColor(context),
+                    fontWeight:
+                        minutes > 0 ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+                const HGapXs(),
+                Icon(
+                  _durationExpanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.chevron_right_rounded,
+                  size: 18,
+                  color: AppTheme.textMutedColor(context),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_durationExpanded)
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 3.5,
+              thumbShape:
+                  const RoundSliderThumbShape(enabledThumbRadius: 6.5),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+              tickMarkShape:
+                  const RoundSliderTickMarkShape(tickMarkRadius: 2.2),
+              activeTickMarkColor:
+                  Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.85),
+              inactiveTickMarkColor: primaryAccent.withValues(alpha: 0.35),
+              activeTrackColor: primaryAccent,
+              inactiveTrackColor: AppColors.divider(context),
+              thumbColor: primaryAccent,
+              overlayColor: primaryAccent.withValues(alpha: 0.14),
+            ),
+            child: Slider(
+              value: minutes.toDouble(),
+              min: 0,
+              max: 180,
+              divisions: 12,
+              onChanged: (val) {
+                final snapped = val.round();
+                setState(() {
+                  _defaultDurationMinutes = snapped == 0 ? null : snapped;
+                });
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildScheduleRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    VoidCallback? onClear,
+    bool enabled = true,
+  }) {
+    final disabledColor = AppTheme.textMutedColor(context);
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: AppRadius.inputRadius,
+      child: SizedBox(
+        height: AppDimensions.settingRowHeight,
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: AppDimensions.iconSm,
+              color: enabled
+                  ? AppTheme.textSecondaryColor(context)
+                  : disabledColor,
+            ),
+            const HGapSm(),
+            Expanded(
+              child: Text(
+                label,
+                style: AppTextStyles.label.copyWith(
+                  color: enabled
+                      ? AppTheme.textPrimaryColor(context)
+                      : disabledColor,
+                ),
+              ),
+            ),
+            Text(
+              value,
+              style: AppTextStyles.label.copyWith(
+                color: enabled
+                    ? AppTheme.headingTextColor(context)
+                    : disabledColor,
+              ),
+            ),
+            if (enabled && onClear != null) ...[
+              const HGapXs(),
+              GestureDetector(
+                onTap: onClear,
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 15,
+                  color: disabledColor,
+                ),
+              ),
+            ] else ...[
+              const HGapXs(),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: disabledColor,
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
 
   Widget _buildSectionLabel(String label, {IconData? icon}) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(
-              icon,
-              color: AppTheme.primaryAccentColor(context),
-              size: 16,
-            ),
-            const HGapSm(),
-          ],
-          Text(
-            label,
-            style: AppTheme.bodySmall.copyWith(
-              color: AppTheme.primaryAccentColor(context),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInputField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionLabel('ACTIVITY NAME', icon: Icons.edit_rounded),
-        const VGapSm(),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            GestureDetector(
-              onTap: _pickIcon,
-              onLongPress: _symbolValue != null
-                  ? () => setState(() => _symbolValue = null)
-                  : null,
-              child: Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppTheme.subtleFillColor(context),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppTheme.borderColor(context).withValues(alpha: 0.6),
-                  ),
-                ),
-                child: _symbolValue != null && _symbolValue!.isNotEmpty
-                    ? HourLogLabelConfig.buildSymbol(
-                        _symbolValue!,
-                        size: 22,
-                        color: AppTheme.primaryAccentColor(context),
-                      )
-                    : Icon(
-                        Icons.add_reaction_outlined,
-                        color: AppTheme.primaryAccentColor(context),
-                        size: 22,
-                      ),
-              ),
-            ),
-            const HGapMd(),
-            Expanded(
-              child: TextField(
-                controller: _activityNameController,
-                focusNode: _focusNode,
-                autofocus: false,
-                style: GoogleFonts.outfit(
-                  color: AppTheme.textPrimaryColor(context),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
-                keyboardType: TextInputType.text,
-                maxLines: 1,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  hintText: 'Enter activity name...',
-                  hintStyle: GoogleFonts.outfit(
-                    color: AppTheme.hintColor(context),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  filled: false,
-                  border: UnderlineInputBorder(
-                    borderSide: BorderSide(
-                      color: AppTheme.inputBorderColor(context),
-                      width: 1.5,
-                    ),
-                  ),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(
-                      color: AppTheme.inputBorderColor(context),
-                      width: 1.5,
-                    ),
-                  ),
-                  focusedBorder: UnderlineInputBorder(
-                    borderSide:
-                        BorderSide(color: AppTheme.primaryColor, width: 2),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTypeChips() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppTheme.subtleFillColor(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppTheme.borderColor(context).withValues(alpha: 0.5),
-        ),
-      ),
-      child: Row(
-        children: [
-          _buildTypeChip('Single', 'single', Icons.bolt_rounded),
-          _buildTypeChip('Multiple', 'multiple', Icons.repeat_rounded),
-        ],
-      ),
+    return AppComponents.sectionHeader(
+      context,
+      title: label,
+      icon: icon,
     );
   }
 
   Widget _buildTypeChip(String label, String value, IconData icon) {
     final isSelected = _trackingType == value;
-    return Expanded(
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    return Tooltip(
+      message: label,
       child: GestureDetector(
         onTap: () => setState(() => _trackingType = value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            color: isSelected
+                ? AppColors.primaryContainerColor(context)
+                : AppColors.surface(context),
+            borderRadius: AppRadius.pillRadius,
+            border: Border.all(
+              color: isSelected ? primaryAccent : AppColors.divider(context),
+              width: isSelected ? 1.2 : AppDimensions.borderWidth,
+            ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected
-                    ? Colors.white
-                    : AppTheme.textSecondaryColor(context),
-              ),
-              const HGapXs(),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected
-                      ? Colors.white
-                      : AppTheme.textSecondaryColor(context),
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-            ],
+          child: Icon(
+            icon,
+            size: 18,
+            color: isSelected
+                ? primaryAccent
+                : AppTheme.textSecondaryColor(context),
           ),
         ),
       ),
@@ -851,27 +1406,28 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
               final isSelected = _repeatDays.contains(dayValue);
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isSelected
-                      ? AppTheme.primaryColor.withValues(alpha: 0.2)
-                      : AppTheme.surface(context).withValues(alpha: 0.3),
+                      ? AppColors.primaryContainerColor(context)
+                      : AppColors.surface(context),
                   border: Border.all(
                     color: isSelected
-                        ? AppTheme.primaryColor.withValues(alpha: 0.7)
-                        : AppTheme.borderColor(context),
-                    width: 1.5,
+                        ? AppTheme.primaryAccentColor(context)
+                        : AppColors.divider(context),
+                    width: isSelected ? 1.5 : AppDimensions.borderWidth,
                   ),
                 ),
                 child: Center(
                   child: Text(
                     _dayLabels[index],
-                    style: TextStyle(
-                      color: isSelected ? AppTheme.textPrimaryColor(context) : AppTheme.textSecondaryColor(context),
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 13,
+                    style: AppTextStyles.label.copyWith(
+                      color: isSelected
+                          ? AppTheme.primaryAccentColor(context)
+                          : AppTheme.textSecondaryColor(context),
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -883,148 +1439,29 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
     );
   }
 
-  Widget _buildTimePickerRow() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: _pickTime,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              Icons.access_time_rounded,
-              color: _scheduledTime != null
-                  ? AppTheme.primaryAccentColor(context)
-                  : AppTheme.textSecondaryColor(context),
-              size: 16,
-            ),
-            const HGapMd(),
-            Text(
-              'REMIND ME AT',
-              style: TextStyle(
-                color: AppTheme.textPrimaryColor(context),
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              _scheduledTime != null
-                  ? _formatTimeForDisplay(_scheduledTime!)
-                  : 'Select time',
-              style: TextStyle(
-                color: AppTheme.primaryAccentColor(context),
-                fontSize: 13,
-                fontWeight: _scheduledTime != null ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-            if (_scheduledTime != null) ...[
-              const HGapXs(),
-              GestureDetector(
-                onTap: () => setState(() => _scheduledTime = null),
-                child: Icon(
-                  Icons.close_rounded,
-                  color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.6),
-                  size: 16,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDateRangeRow() {
-    return Column(
-      children: [
-        _buildDateField('Start Date', _startDate, isStart: true),
-        Divider(
-          color: AppTheme.borderColor(context).withValues(alpha: 0.45),
-          height: 8,
-        ),
-        _buildDateField('End Date', _endDate, isStart: false),
-      ],
-    );
-  }
-
-  Widget _buildDateField(String label, DateTime? date, {required bool isStart}) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _pickDate(isStart: isStart),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              Icons.calendar_today_rounded,
-              color: date != null
-                  ? AppTheme.primaryAccentColor(context)
-                  : AppTheme.textSecondaryColor(context),
-              size: 16,
-            ),
-            const HGapMd(),
-            Text(
-              label,
-              style: TextStyle(
-                color: AppTheme.textPrimaryColor(context),
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              date != null ? DateFormat('MMM d, yyyy').format(date) : 'Select date',
-              style: TextStyle(
-                color: AppTheme.primaryAccentColor(context),
-                fontSize: 13,
-                fontWeight: date != null ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-            if (date != null) ...[
-              const HGapXs(),
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    if (isStart) {
-                      _startDate = null;
-                    } else {
-                      _endDate = null;
-                    }
-                  });
-                },
-                child: Icon(
-                  Icons.close_rounded,
-                  color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.6),
-                  size: 16,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-
-
-
-
   void _addSubTask() {
     final text = _subTaskInputController.text.trim();
-    if (text.isNotEmpty) {
-      final taskWithSchedule = _subTaskTime != null
-          ? '$text|${_formatTimeOfDay(_subTaskTime)}'
-          : text;
-      final nameExists = _subTasks.any((t) => t.split('|').first.toLowerCase() == text.toLowerCase());
-      if (!nameExists) {
-        setState(() {
-          _subTasks.add(taskWithSchedule);
-          _subTaskTime = null;
-        });
-      }
-      _subTaskInputController.clear();
+    if (text.isEmpty) return;
+    final taskWithSchedule = _subTaskTime != null
+        ? '$text|${_formatTimeOfDay(_subTaskTime)}'
+        : text;
+    final nameExists = _subTasks
+        .any((t) => t.split('|').first.toLowerCase() == text.toLowerCase());
+    if (nameExists) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Task "$text" already exists.'),
+          backgroundColor: AppTheme.warningColor,
+        ),
+      );
+      return;
     }
+    setState(() {
+      _subTasks.add(taskWithSchedule);
+      _subTaskTime = null;
+      _showAddTaskInput = false;
+    });
+    _subTaskInputController.clear();
   }
 
   Future<void> _pickSubTaskTime() async {
@@ -1047,230 +1484,71 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
     }
   }
 
-  Widget _buildTypeDescription() {
-    String description;
-    switch (_trackingType) {
-      case 'multiple':
-        description = 'Multiple tracking is for activities that consist of a checklist of recurring sub-tasks that you complete individually throughout the day.';
-        break;
-      case 'single':
-      default:
-        description = 'Single tracking is for simple habits or daily tasks that you check off once a day (e.g., gym, reading).';
-        break;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Text(
-        description,
-        style: TextStyle(
-          color: AppTheme.textSecondaryColor(context),
-          fontSize: 12,
-          height: 1.35,
-        ),
-      ),
-    );
-  }
-
   Widget _buildSubTaskTemplatesField() {
-    final borderColor = AppTheme.borderColor(context).withValues(alpha: 0.5);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _subTaskInputController,
-                style: TextStyle(
-                  color: AppTheme.textPrimaryColor(context),
-                  fontSize: 14,
-                ),
-                onSubmitted: (_) => _addSubTask(),
-                decoration: InputDecoration(
-                  hintText: 'Add task...',
-                  hintStyle: TextStyle(
-                    color: AppTheme.hintColor(context),
-                    fontSize: 13.5,
-                  ),
-                  filled: true,
-                  fillColor: AppTheme.subtleFillColor(context),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: borderColor),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: borderColor),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppTheme.primaryColor),
-                  ),
-                ),
-              ),
-            ),
-            const HGapSm(),
-            GestureDetector(
-              onTap: _pickSubTaskTime,
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _subTaskTime != null
-                      ? AppTheme.primaryColor.withValues(alpha: 0.14)
-                      : AppTheme.subtleFillColor(context),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _subTaskTime != null
-                        ? AppTheme.primaryColor.withValues(alpha: 0.4)
-                        : borderColor,
-                  ),
-                ),
-                child: Icon(
-                  Icons.access_time_rounded,
-                  color: _subTaskTime != null
-                      ? AppTheme.primaryAccentColor(context)
-                      : AppTheme.textSecondaryColor(context),
-                  size: 18,
-                ),
-              ),
-            ),
-            const HGapXs(),
-            GestureDetector(
-              onTap: _addSubTask,
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.add_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (_subTaskTime != null) ...[
-          const VGapSm(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.access_time_rounded,
-                  size: 12,
-                  color: AppTheme.primaryAccentColor(context),
-                ),
-                const HGapXs(),
-                Text(
-                  _formatTimeForDisplay(_subTaskTime!),
-                  style: TextStyle(
-                    color: AppTheme.textPrimaryColor(context),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const HGapXs(),
-                GestureDetector(
-                  onTap: () => setState(() => _subTaskTime = null),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 13,
-                    color: AppTheme.textSecondaryColor(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-        if (_subTasks.isNotEmpty) ...[
-          const VGapSm(),
-          for (int index = 0; index < _subTasks.length; index++) ...[
-            Builder(
-              builder: (context) {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final dividerColor = AppColors.divider(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: AppComponents.cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_subTasks.isNotEmpty) ...[
+            ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              padding: EdgeInsets.zero,
+              itemCount: _subTasks.length,
+              onReorder: (oldIndex, newIndex) {
+                setState(() {
+                  if (newIndex > oldIndex) newIndex -= 1;
+                  final item = _subTasks.removeAt(oldIndex);
+                  _subTasks.insert(newIndex, item);
+                });
+              },
+              itemBuilder: (context, index) {
                 final parts = _subTasks[index].split('|');
                 final subTaskName = parts.first;
                 final subTaskTimeStr = parts.length > 1 ? parts[1] : null;
                 final isLast = index == _subTasks.length - 1;
                 return Column(
+                  key: ValueKey(subTaskName),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                       child: Row(
                         children: [
-                          Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppTheme.primaryAccentColor(context)
-                                    .withValues(alpha: 0.6),
-                                width: 1.5,
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: AppSpacing.sm),
+                              child: Icon(
+                                Icons.drag_indicator_rounded,
+                                size: 18,
+                                color: AppTheme.textMutedColor(context),
                               ),
                             ),
                           ),
-                          const HGapSm(),
                           Expanded(
                             child: Text(
                               subTaskName,
-                              style: TextStyle(
-                                color: AppTheme.textPrimaryColor(context),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppTheme.headingTextColor(context),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (subTaskTimeStr != null) ...[
                             const HGapSm(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primaryColor
-                                    .withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.access_time_rounded,
-                                    size: 10,
-                                    color: AppTheme.primaryAccentColor(context),
-                                  ),
-                                  const HGapXs(),
-                                  Text(
-                                    _formatTimeString(subTaskTimeStr),
-                                    style: TextStyle(
-                                      color:
-                                          AppTheme.primaryAccentColor(context),
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            AppComponents.compactPillBadge(
+                              label: _formatTimeString(subTaskTimeStr),
+                              backgroundColor:
+                                  AppColors.primaryContainerColor(context),
+                              foregroundColor: primaryAccent,
+                              icon: Icons.access_time_rounded,
                             ),
                           ],
                           const HGapSm(),
@@ -1291,278 +1569,133 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
                     ),
                     if (!isLast)
                       Divider(
-                        color: borderColor,
+                        color: dividerColor,
                         height: 1,
+                        indent: 26,
+                        thickness: AppDimensions.borderWidth,
                       ),
                   ],
                 );
               },
             ),
+            const VGapSm(),
           ],
-        ],
-      ],
-    );
-  }
-
-  Widget _buildWeightSelector() {
-    return Row(
-      children: [
-        _buildWeightChip('Low (1.0)', 1.0, AppTheme.successColor),
-        const HGapSm(),
-        _buildWeightChip('Medium (2.0)', 2.0, Colors.amber),
-        const HGapSm(),
-        _buildWeightChip('High (3.0)', 3.0, AppTheme.errorColor),
-      ],
-    );
-  }
-
-  Widget _buildWeightChip(String label, double value, Color activeColor) {
-    final isSelected = _weight == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _weight = value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? activeColor.withValues(alpha: 0.12)
-                : AppTheme.surface(context).withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected
-                  ? activeColor.withValues(alpha: 0.6)
-                  : AppTheme.borderColor(context),
-              width: 1.2,
-            ),
-          ),
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+          if (_showAddTaskInput) ...[
+            Row(
               children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: activeColor,
-                    shape: BoxShape.circle,
+                Expanded(
+                  child: AppComponents.textField(
+                    context,
+                    controller: _subTaskInputController,
+                    autofocus: true,
+                    hintText: 'Add task...',
+                    onSubmitted: (_) => _addSubTask(),
                   ),
                 ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isSelected ? AppTheme.textPrimaryColor(context) : AppTheme.textSecondaryColor(context),
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 12,
+                const HGapSm(),
+                GestureDetector(
+                  onTap: _pickSubTaskTime,
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _subTaskTime != null
+                          ? AppColors.primaryContainerColor(context)
+                          : AppColors.surfaceSecondary(context),
+                      borderRadius: AppRadius.inputRadius,
+                      border: Border.all(
+                        color: _subTaskTime != null
+                            ? primaryAccent
+                            : AppColors.primaryBorderColor(context),
+                        width: AppDimensions.borderWidth,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.access_time_rounded,
+                      color: _subTaskTime != null
+                          ? primaryAccent
+                          : AppTheme.textSecondaryColor(context),
+                      size: 18,
+                    ),
+                  ),
+                ),
+                const HGapXs(),
+                GestureDetector(
+                  onTap: _addSubTask,
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: primaryAccent,
+                      borderRadius: AppRadius.inputRadius,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      size: 18,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPointsSelector() {
-    final pointOptions = [5, 10, 20, 50];
-    return Row(
-      children: pointOptions.map((pts) {
-        final isSelected = _points == pts;
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2.0),
-            child: GestureDetector(
-              onTap: () => setState(() => _points = pts),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.primaryColor.withValues(alpha: 0.12)
-                      : AppTheme.surface(context).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppTheme.primaryColor.withValues(alpha: 0.6)
-                        : AppTheme.borderColor(context),
-                    width: 1.2,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    '+$pts XP',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isSelected ? AppTheme.textPrimaryColor(context) : AppTheme.textSecondaryColor(context),
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 12,
-                    ),
-                  ),
+            if (_subTaskTime != null) ...[
+              const VGapXs(),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppComponents.compactPillBadge(
+                  label: _formatTimeForDisplay(_subTaskTime!),
+                  backgroundColor: AppColors.primaryContainerColor(context),
+                  foregroundColor: primaryAccent,
+                  icon: Icons.access_time_rounded,
                 ),
               ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _CollapsibleSection extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String summary;
-  final bool expanded;
-  final VoidCallback onToggle;
-  final Widget child;
-
-  const _CollapsibleSection({
-    required this.icon,
-    required this.label,
-    required this.summary,
-    required this.expanded,
-    required this.onToggle,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onToggle,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 16,
-                    color: AppTheme.primaryAccentColor(context),
-                  ),
-                ),
-                const HGapMd(),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTheme.bodyMedium.copyWith(
-                      color: AppTheme.textPrimaryColor(context),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+            ],
+            const VGapSm(),
+          ],
+          Material(
+            color: AppColors.primaryContainerColor(context),
+            borderRadius: AppRadius.inputRadius,
+            child: InkWell(
+              borderRadius: AppRadius.inputRadius,
+              onTap: () {
+                setState(() {
+                  if (_showAddTaskInput) {
+                    _subTaskInputController.clear();
+                    _subTaskTime = null;
+                  }
+                  _showAddTaskInput = !_showAddTaskInput;
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _showAddTaskInput
+                          ? Icons.close_rounded
+                          : Icons.add_rounded,
+                      size: 18,
+                      color: primaryAccent,
                     ),
-                  ),
-                ),
-                if (!expanded) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.subtleFillColor(context),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      summary,
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.textSecondaryColor(context),
-                        fontSize: 11,
+                    const HGapXs(),
+                    Text(
+                      _showAddTaskInput ? 'Cancel' : 'Add Task',
+                      style: AppTextStyles.label.copyWith(
+                        color: primaryAccent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                  const HGapXs(),
-                ],
-                AnimatedRotation(
-                  turns: expanded ? 0.5 : 0.0,
-                  duration: const Duration(milliseconds: 180),
-                  child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: AppTheme.textSecondaryColor(context),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ),
-        if (expanded) ...[
-          const VGapXs(),
-          child,
-          const VGapSm(),
-        ],
-      ],
-    );
-  }
-}
-
-class _MinimalToggleRow extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _MinimalToggleRow({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Icon(icon, color: iconColor, size: 17),
-          const HGapMd(),
-          Expanded(
-            child: Text(
-              title,
-              style: AppTheme.bodyMedium.copyWith(
-                color: AppTheme.textPrimaryColor(context),
-                fontWeight: FontWeight.w500,
-                fontSize: 13.5,
               ),
-            ),
-          ),
-          Transform.scale(
-            scale: 0.78,
-            alignment: Alignment.centerRight,
-            child: Switch(
-              value: value,
-              onChanged: onChanged,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              activeTrackColor: AppTheme.primaryColor.withValues(alpha: 0.5),
-              activeThumbColor: AppTheme.primaryColor,
-              inactiveThumbColor: AppTheme.switchInactiveThumbColor(context),
-              inactiveTrackColor: AppTheme.switchInactiveTrackColor(context),
             ),
           ),
         ],
       ),
     );
   }
+
 }

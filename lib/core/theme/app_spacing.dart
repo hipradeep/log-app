@@ -25,4 +25,8 @@ class AppSpacing {
 
   /// Spacing between an icon and its text.
   static const double iconToText = 8.0;
+
+  /// Compact pill badge horizontal & vertical padding.
+  static const double compactBadgeHorizontal = 7.0;
+  static const double compactBadgeVertical = 2.0;
 }

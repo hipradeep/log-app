@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'add_budget_screen.dart';
 import 'udhar_screen.dart';
@@ -686,7 +686,8 @@ class _BudgetScreenState extends State<BudgetScreen>
               const VGapSm(),
               BudgetProgressBar(
                 percent: percent,
-                alertThreshold: budget.alertThreshold,
+                alertThreshold:
+                  budget.alertEnabled ? budget.alertThreshold : null,
                 statusColor: statusColor,
                 minHeight: 6,
               ),

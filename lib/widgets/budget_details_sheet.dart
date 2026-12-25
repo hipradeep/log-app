@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/budget.dart';
 import '../services/budget_service.dart';
@@ -281,7 +281,8 @@ class _BudgetDetailsSheetState extends State<BudgetDetailsSheet> {
                           const VGapSm(),
                           BudgetProgressBar(
                             percent: percent,
-                            alertThreshold: budget.alertThreshold,
+                            alertThreshold:
+                      budget.alertEnabled ? budget.alertThreshold : null,
                             statusColor: statusColor,
                             minHeight: 8,
                           ),

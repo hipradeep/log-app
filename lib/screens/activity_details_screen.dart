@@ -34,6 +34,13 @@ class ActivityDetailsScreen extends StatefulWidget {
 }
 
 class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
+  static const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
   final ActivityService _activityService = getIt<ActivityService>();
   late final ActivityDetailsController _controller;
   late final Stream<List<HourLogEntry>> _hourLogsStream;
@@ -49,12 +56,6 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  String _getRepeatDaysLabel(List<int> days) {
-    const dayLabelsShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    if (days.length == 7) return 'Every day';
-    return days.map((d) => dayLabelsShort[d - 1][0]).join(', ');
   }
 
   String _formatScheduledTime(String timeStr) {
@@ -75,20 +76,39 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
   String _getTrackingTypeLabel(String trackingType) {
     switch (trackingType) {
       case 'multiple':
-        return 'Multiple Tasks';
+        return 'Checklist';
       case 'single':
       default:
-        return 'Single Habit';
+        return 'Single';
     }
   }
 
   IconData _getTrackingTypeIcon(String trackingType) {
     switch (trackingType) {
       case 'multiple':
-        return Icons.repeat_rounded;
+        return Icons.checklist_rounded;
       case 'single':
       default:
-        return Icons.bolt_rounded;
+        return Icons.check_circle_outline_rounded;
+    }
+  }
+
+  IconData _getCategoryIcon(String category) {
+    switch (category.trim().toLowerCase()) {
+      case 'habit':
+        return Icons.autorenew_rounded;
+      case 'work':
+        return Icons.work_outline_rounded;
+      case 'health':
+        return Icons.favorite_border_rounded;
+      case 'goal':
+        return Icons.flag_outlined;
+      case 'study':
+        return Icons.menu_book_rounded;
+      case 'other':
+        return Icons.grid_view_rounded;
+      default:
+        return Icons.label_outline_rounded;
     }
   }
 
@@ -160,6 +180,9 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
     return FullScreenPage(
       showScaffold: true,
       isScrollable: true,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.compactScreenHorizontalPadding,
+      ),
       title: 'Activity Details',
       titleStyle: AppTextStyles.heading2,
       showBackButton: true,
@@ -170,11 +193,62 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
                 onPressed: () => _navigateToEditActivity(activity),
               ),
             ]
-          : null,
+          : (activity.isArchived
+              ? [
+                  PopupMenuButton<String>(
+                    tooltip: 'Archived Options',
+                    icon: Icon(
+                      Icons.settings_outlined,
+                      size: AppDimensions.iconSm,
+                      color: AppTheme.primaryAccentColor(context),
+                    ),
+                    color: AppColors.surface(context),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.cardRadius,
+                    ),
+                    onSelected: (value) {
+                      if (value == 'toggle_history') {
+                        _activityService.toggleShowPastHistory(
+                          activity.id,
+                          !activity.showPastHistory,
+                        );
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem<String>(
+                        value: 'toggle_history',
+                        child: Row(
+                          children: [
+                            Icon(
+                              activity.showPastHistory
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              size: AppDimensions.iconSm,
+                              color: activity.showPastHistory
+                                  ? AppTheme.primaryAccentColor(context)
+                                  : AppTheme.textSecondaryColor(context),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              'Show Past History',
+                              style: AppTextStyles.label.copyWith(
+                                color: AppTheme.headingTextColor(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ]
+              : null),
       children: [
         // 1. Activity Information Card
-        _buildActivityInfoCard(activity, typeIcon),
-        const SizedBox(height: AppSpacing.xxl),
+        _wrapArchivedColorless(
+          activity,
+          _buildActivityInfoCard(activity, typeIcon),
+        ),
+        const SizedBox(height: AppSpacing.md),
 
         // 2. Streak Overview
         if (activity.isActive)
@@ -186,35 +260,64 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
             ),
           )
         else
-          _InactiveMaxStreakCard(
-            activity: activity,
-            checkIns: checkIns,
-            tasks: tasks,
+          _wrapArchivedColorless(
+            activity,
+            _InactiveMaxStreakCard(
+              activity: activity,
+              checkIns: checkIns,
+              tasks: tasks,
+            ),
           ),
 
         // 3. Tasks
         if (activity.hasSubTasks) ...[
-          const SizedBox(height: AppSpacing.xxl),
-          _buildTaskListSection(activity, tasks, checkIns),
+          const SizedBox(height: AppSpacing.md),
+          _wrapArchivedColorless(
+            activity,
+            _buildTaskListSection(activity, tasks, checkIns),
+          ),
         ],
 
         // 4. Schedule & Settings
-        const SizedBox(height: AppSpacing.xxl),
-        _buildScheduleDetailsCard(activity),
+        const SizedBox(height: AppSpacing.md),
+        _wrapArchivedColorless(
+          activity,
+          _buildScheduleDetailsCard(activity),
+        ),
 
         // 5. This Month Calendar + View All Months (+ Start Again when inactive)
-        const SizedBox(height: AppSpacing.xxl),
+        const SizedBox(height: AppSpacing.md),
         _ActivityMonthCalendarSection(
           activity: activity,
           checkIns: checkIns,
           tasks: tasks,
-          onStartAgain: activity.isActive
-              ? null
-              : () => _startActivityAgain(activity),
+          onArchive: (!activity.isActive && !activity.isArchived)
+              ? () async {
+                  final navigator = Navigator.of(context);
+                  final archived = await _confirmDeleteActivity(activity);
+                  if (archived && mounted) {
+                    navigator.pop();
+                  }
+                }
+              : null,
+          onStartAgain: (!activity.isActive && !activity.isArchived)
+              ? () => _startActivityAgain(activity)
+              : null,
+          onUnarchive: activity.isArchived
+              ? () => _unarchiveActivity(activity)
+              : null,
         ),
 
-        const SizedBox(height: AppSpacing.xxxl),
+        const SizedBox(height: AppSpacing.xxl),
       ],
+    );
+  }
+
+  Widget _wrapArchivedColorless(Activity activity, Widget child) {
+    if (!activity.isArchived) return child;
+    return ColorFiltered(
+      colorFilter: _grayscaleFilter,
+      child: child,
     );
   }
 
@@ -222,84 +325,146 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
     final primaryAccent = AppTheme.primaryAccentColor(context);
     final description = activity.description?.trim() ?? '';
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.cardPadding),
-      decoration: AppComponents.largeCardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: AppComponents.iconContainerDecoration(context),
-                child: activity.symbolValue != null && activity.symbolValue!.isNotEmpty
-                    ? HourLogLabelConfig.buildSymbol(
-                        activity.symbolValue!,
-                        size: 26,
-                        color: primaryAccent,
-                      )
-                    : Icon(
-                        typeIcon,
-                        color: primaryAccent,
-                        size: AppDimensions.iconMd,
-                      ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      activity.name,
-                      style: AppTextStyles.heading2,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        AppComponents.pillBadge(
-                          label: _getTrackingTypeLabel(activity.trackingType),
-                          backgroundColor: AppColors.primaryContainerColor(context),
-                          foregroundColor: primaryAccent,
-                        ),
-                        AppComponents.pillBadge(
-                          label: '+${activity.points} XP',
-                          backgroundColor: AppTheme.rewardColor,
-                          foregroundColor: AppColors.lightHeading,
-                        ),
-                        if (!activity.isActive)
-                          AppComponents.pillBadge(
-                            label: 'Inactive',
-                            backgroundColor: AppTheme.textSecondaryColor(context)
-                                .withValues(alpha: 0.14),
-                            foregroundColor: AppTheme.textSecondaryColor(context),
-                            borderColor: AppTheme.textSecondaryColor(context)
-                                .withValues(alpha: 0.3),
-                          ),
-                      ],
-                    ),
-                  ],
+    return ClipRRect(
+      borderRadius: AppRadius.largeCardRadius,
+      child: Container(
+        width: double.infinity,
+        decoration: AppComponents.largeCardDecoration(context).copyWith(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.surface(context),
+              AppColors.surface(context),
+              AppColors.primaryContainerColor(context).withValues(alpha: 0.45),
+            ],
+            stops: const [0.0, 0.58, 1.0],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ActivityCardWavePainter(
+                    waveColor: AppTheme.primaryAccentColor(context)
+                        .withValues(alpha: 0.08),
+                  ),
                 ),
               ),
-            ],
-          ),
-          if (description.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            ExpandableDescription(
-              text: description,
-              style: AppTextStyles.bodyRegular.copyWith(
-                color: AppTheme.textPrimaryColor(context),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: AppComponents.iconContainerDecoration(context),
+                        child: activity.symbolValue != null &&
+                                activity.symbolValue!.isNotEmpty
+                            ? HourLogLabelConfig.buildSymbol(
+                                activity.symbolValue!,
+                                size: 24,
+                                color: primaryAccent,
+                              )
+                            : Icon(
+                                typeIcon,
+                                color: primaryAccent,
+                                size: AppDimensions.iconSm,
+                              ),
+                      ),
+                      Container(
+                        width: AppDimensions.borderWidth,
+                        height: 32,
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        color: AppColors.divider(context),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              activity.name,
+                              style: AppTextStyles.heading2,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                AppComponents.compactPillBadge(
+                                  label: _getTrackingTypeLabel(
+                                    activity.trackingType,
+                                  ).toUpperCase(),
+                                  backgroundColor:
+                                      AppColors.primaryContainerColor(context),
+                                  foregroundColor: primaryAccent,
+                                  icon: typeIcon,
+                                ),
+                                AppComponents.compactPillBadge(
+                                  label: '+${activity.points} XP',
+                                  backgroundColor: AppTheme.rewardColor
+                                      .withValues(alpha: 0.18),
+                                  foregroundColor:
+                                      AppTheme.headingTextColor(context),
+                                  icon: Icons.star_rounded,
+                                  iconColor: AppTheme.rewardColor,
+                                ),
+                                if (activity.category != null &&
+                                    activity.category!.trim().isNotEmpty)
+                                  AppComponents.compactPillBadge(
+                                    label: activity.category!.toUpperCase(),
+                                    backgroundColor:
+                                        AppColors.surfaceSecondary(context),
+                                    foregroundColor:
+                                        AppTheme.textSecondaryColor(context),
+                                    borderColor: AppColors.divider(context),
+                                    icon: _getCategoryIcon(activity.category!),
+                                    iconColor:
+                                        AppTheme.textSecondaryColor(context),
+                                  ),
+                                if (!activity.isActive)
+                                  AppComponents.compactPillBadge(
+                                    label: 'INACTIVE',
+                                    backgroundColor:
+                                        AppTheme.textSecondaryColor(context)
+                                            .withValues(alpha: 0.14),
+                                    foregroundColor:
+                                        AppTheme.textSecondaryColor(context),
+                                    borderColor:
+                                        AppTheme.textSecondaryColor(context)
+                                            .withValues(alpha: 0.3),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    ExpandableDescription(
+                      text: description,
+                      style: AppTextStyles.bodyRegular.copyWith(
+                        color: AppTheme.textPrimaryColor(context),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -309,19 +474,16 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
     final end = activity.endDate;
     final divider = Divider(
       height: 1,
+      indent: 28,
       thickness: AppDimensions.borderWidth,
       color: AppColors.divider(context),
     );
 
     final rows = <Widget>[
-      _buildDetailRow(
-        icon: Icons.calendar_today_rounded,
-        label: 'Repeat Days',
-        value: _getRepeatDaysLabel(activity.repeatDays),
-      ),
+      _buildRepeatDaysRow(activity.repeatDays),
       divider,
       _buildDetailRow(
-        icon: Icons.date_range_rounded,
+        icon: Icons.calendar_today_rounded,
         label: 'Start Date',
         value: start != null ? DateFormat('MMM d, yyyy').format(start) : 'Not set',
       ),
@@ -333,6 +495,12 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
       ),
       divider,
       _buildDetailRow(
+        icon: Icons.notifications_active_rounded,
+        label: 'Reminder Enabled',
+        value: activity.reminderEnabled ? 'Yes' : 'No',
+      ),
+      divider,
+      _buildDetailRow(
         icon: Icons.access_time_rounded,
         label: 'Reminder Time',
         value: activity.scheduledTime != null
@@ -341,14 +509,15 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
       ),
       divider,
       _buildDetailRow(
-        icon: Icons.notifications_active_rounded,
-        label: 'Reminder Enabled',
-        value: activity.reminderEnabled ? 'Yes' : 'No',
+        icon: Icons.flag_rounded,
+        label: 'Weight / Priority',
+        value: activity.weight >= 3.0
+            ? 'High'
+            : (activity.weight >= 2.0 ? 'Medium' : 'Low'),
       ),
       divider,
       _buildDetailRow(
         icon: Icons.stars_rounded,
-        iconColor: AppTheme.rewardColor,
         label: 'Base Reward',
         value: '+${activity.points} XP',
       ),
@@ -401,21 +570,89 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
       ]);
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.cardPadding),
-      decoration: AppComponents.cardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppComponents.sectionHeader(
-            context,
-            title: 'Schedule & Settings',
-            icon: Icons.settings_rounded,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppComponents.sectionHeader(
+          context,
+          title: 'Schedule & Settings',
+          icon: Icons.settings_rounded,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
           ),
-          const SizedBox(height: AppSpacing.xs),
-          ...rows,
-        ],
+          decoration: AppComponents.cardDecoration(context),
+          child: Column(children: rows),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRepeatDaysRow(List<int> repeatDays) {
+    final selectedSet = repeatDays.toSet();
+    const dayOrder = [7, 1, 2, 3, 4, 5, 6];
+    const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    final primaryAccent = AppTheme.primaryAccentColor(context);
+    final primaryContainer = AppColors.primaryContainerColor(context);
+    final dividerColor = AppColors.divider(context);
+    final mutedColor = AppTheme.textMutedColor(context);
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: AppDimensions.settingRowHeight,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(
+              Icons.repeat_rounded,
+              size: AppDimensions.iconSm,
+              color: AppTheme.textSecondaryColor(context),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'Repeat Days',
+                style: AppTextStyles.label.copyWith(
+                  color: AppTheme.textPrimaryColor(context),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              children: List.generate(dayOrder.length, (i) {
+                final isSelected = selectedSet.contains(dayOrder[i]);
+                return Container(
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected ? primaryContainer : null,
+                    border: Border.all(
+                      color: isSelected ? primaryAccent : dividerColor,
+                      width: isSelected ? 1.2 : AppDimensions.borderWidth,
+                    ),
+                  ),
+                  child: Text(
+                    dayLetters[i],
+                    style: AppTextStyles.micro.copyWith(
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? primaryAccent : mutedColor,
+                      height: 1.0,
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -475,6 +712,7 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
         rows.add(
           Divider(
             height: 1,
+            indent: 30,
             thickness: AppDimensions.borderWidth,
             color: AppColors.divider(context),
           ),
@@ -483,7 +721,7 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
 
       rows.add(
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: [
               _TaskCheckbox(checked: isCompleted),
@@ -502,10 +740,11 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
               ),
               if (formattedTime != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                AppComponents.pillBadge(
+                AppComponents.compactPillBadge(
                   label: formattedTime,
                   backgroundColor: AppColors.primaryContainerColor(context),
                   foregroundColor: AppTheme.primaryAccentColor(context),
+                  icon: Icons.access_time_rounded,
                 ),
               ],
             ],
@@ -519,13 +758,16 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
       children: [
         AppComponents.sectionHeader(
           context,
-          title: 'Tasks',
-          icon: Icons.playlist_add_check_rounded,
+          title: 'Tasks List',
+          icon: Icons.format_list_bulleted_rounded,
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(AppDimensions.cardPadding),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
           decoration: AppComponents.cardDecoration(context),
           child: Column(children: rows),
         ),
@@ -539,39 +781,44 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
     required String value,
     Color? iconColor,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: AppDimensions.iconSm,
-            color: iconColor ?? AppTheme.textSecondaryColor(context),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTextStyles.label.copyWith(
-                      color: AppTheme.textSecondaryColor(context),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: AppDimensions.settingRowHeight,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: AppDimensions.iconSm,
+              color: iconColor ?? AppTheme.textSecondaryColor(context),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppTheme.textPrimaryColor(context),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Text(
-                  value,
-                  textAlign: TextAlign.right,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppTheme.headingTextColor(context),
+                  const SizedBox(width: AppSpacing.md),
+                  Text(
+                    value,
+                    textAlign: TextAlign.right,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.headingTextColor(context),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -610,6 +857,63 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
     }
   }
 
+  Future<void> _unarchiveActivity(Activity activity) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface(context),
+        title: Text(
+          'Unarchive "${activity.name}"?',
+          style: AppTextStyles.heading3,
+        ),
+        content: Text(
+          'This activity will be moved back to Paused Activities.',
+          style: AppTextStyles.bodyRegular,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Cancel', style: AppTextStyles.label),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              'Unarchive',
+              style: AppTextStyles.label.copyWith(
+                color: AppTheme.primaryAccentColor(context),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      await _activityService.unarchiveActivity(activity.id);
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('"${activity.name}" moved to Paused Activities.'),
+          ),
+        );
+        navigator.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Failed to unarchive activity: $e'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
+  }
+
   void _navigateToEditActivity(Activity activity) {
     Navigator.push(
       context,
@@ -628,6 +932,7 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
             int focusDuration = 25,
             int? defaultDurationMinutes,
             bool isPomodoroFocusEnabled = false,
+            String? category,
             String? symbolType,
             String? symbolValue,
           }) {},
@@ -645,6 +950,7 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
             int focusDuration = 25,
             int? defaultDurationMinutes,
             bool isPomodoroFocusEnabled = false,
+            String? category,
             String? symbolType,
             String? symbolValue,
           }) async {
@@ -664,6 +970,7 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
                 focusDuration: focusDuration,
                 defaultDurationMinutes: defaultDurationMinutes,
                 isPomodoroFocusEnabled: isPomodoroFocusEnabled,
+                category: category,
                 symbolType: symbolType,
                 symbolValue: symbolValue,
               );
@@ -726,44 +1033,85 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
 
   Future<bool> _confirmDeleteActivity(Activity activity) async {
     final messenger = ScaffoldMessenger.of(context);
+    bool showPastHistory = true;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface(context),
-        title: Text(
-          'Delete "${activity.name}"?',
-          style: AppTextStyles.heading3,
-        ),
-        content: Text(
-          'Are you sure you want to delete this activity? All associated daily progress will be removed.',
-          style: AppTextStyles.bodyRegular,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel', style: AppTextStyles.label),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface(context),
+          title: Text(
+            'Archive "${activity.name}"?',
+            style: AppTextStyles.heading3,
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              'Delete',
-              style: AppTextStyles.label.copyWith(color: AppTheme.errorColor),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'This activity will be moved to Archived Activities. All past history and records will be kept.',
+                style: AppTextStyles.bodyRegular,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              InkWell(
+                borderRadius: AppRadius.inputRadius,
+                onTap: () => setDialogState(
+                  () => showPastHistory = !showPastHistory,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: showPastHistory,
+                        activeColor: AppTheme.primaryAccentColor(context),
+                        onChanged: (v) => setDialogState(
+                          () => showPastHistory = v ?? true,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Show Past History',
+                          style: AppTextStyles.label.copyWith(
+                            color: AppTheme.textPrimaryColor(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text('Cancel', style: AppTextStyles.label),
             ),
-          ),
-        ],
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                'Archive',
+                style: AppTextStyles.label.copyWith(color: AppTheme.errorColor),
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
     if (confirmed == true) {
       try {
-        await _activityService.deleteActivity(activity.id);
+        await _activityService.deleteActivity(
+          activity.id,
+          showPastHistory: showPastHistory,
+        );
         messenger.showSnackBar(
-          const SnackBar(content: Text('Activity deleted from Firestore.')),
+          const SnackBar(content: Text('Activity archived.')),
         );
         return true;
       } catch (e) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Failed to delete activity: $e'), backgroundColor: AppTheme.errorColor),
+          SnackBar(content: Text('Failed to archive activity: $e'), backgroundColor: AppTheme.errorColor),
         );
         return false;
       }
@@ -863,13 +1211,17 @@ class _ActivityMonthCalendarSection extends StatefulWidget {
   final Activity activity;
   final List<CheckIn> checkIns;
   final List<Task> tasks;
+  final VoidCallback? onArchive;
   final VoidCallback? onStartAgain;
+  final VoidCallback? onUnarchive;
 
   const _ActivityMonthCalendarSection({
     required this.activity,
     required this.checkIns,
     required this.tasks,
+    this.onArchive,
     this.onStartAgain,
+    this.onUnarchive,
   });
 
   @override
@@ -957,66 +1309,126 @@ class _ActivityMonthCalendarSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppComponents.sectionHeader(
-          context,
-          title: activity.isActive ? 'This Month' : 'Paused Month',
-          icon: activity.isActive
-              ? Icons.calendar_month_rounded
-              : Icons.pause_circle_rounded,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        RepaintBoundary(
-          child: ActivityMonthCalendarCard(
-            monthDate: _visibleMonth,
-            monthLabel: _monthLabelFormat.format(_visibleMonth),
-            today: _today,
-            dailyProgress: _dailyProgress,
-            skippedDays: _skippedDays,
-            showMonthNavigation: true,
-            onPreviousMonth: canGoPrevious
-                ? () => _goToMonth(
-                      DateTime(_visibleMonth.year, _visibleMonth.month - 1, 1),
-                    )
-                : null,
-            onNextMonth: canGoNext
-                ? () => _goToMonth(
-                      DateTime(_visibleMonth.year, _visibleMonth.month + 1, 1),
-                    )
-                : null,
+        if (!activity.isArchived) ...[
+          AppComponents.sectionHeader(
+            context,
+            title: activity.isActive ? 'This Month' : 'Paused Month',
+            icon: activity.isActive
+                ? Icons.calendar_month_rounded
+                : Icons.pause_circle_rounded,
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ActivityStreakHistoryScreen(
-                    activity: activity,
-                    checkIns: widget.checkIns,
-                    tasks: widget.tasks,
+          const SizedBox(height: AppSpacing.sm),
+          RepaintBoundary(
+            child: ActivityMonthCalendarCard(
+              monthDate: _visibleMonth,
+              monthLabel: _monthLabelFormat.format(_visibleMonth),
+              today: _today,
+              dailyProgress: _dailyProgress,
+              skippedDays: _skippedDays,
+              showMonthNavigation: true,
+              onPreviousMonth: canGoPrevious
+                  ? () => _goToMonth(
+                        DateTime(
+                          _visibleMonth.year,
+                          _visibleMonth.month - 1,
+                          1,
+                        ),
+                      )
+                  : null,
+              onNextMonth: canGoNext
+                  ? () => _goToMonth(
+                        DateTime(
+                          _visibleMonth.year,
+                          _visibleMonth.month + 1,
+                          1,
+                        ),
+                      )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        Material(
+          color: Colors.transparent,
+          borderRadius: AppRadius.pillRadius,
+          child: Ink(
+            height: AppDimensions.compactButtonHeight,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.pillRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.primaryAccentColor(context),
+                  AppTheme.primaryDark,
+                ],
+              ),
+              boxShadow: AppTheme.isDarkMode(context)
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: AppTheme.primaryAccentColor(context)
+                            .withValues(alpha: 0.24),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+            ),
+            child: InkWell(
+              borderRadius: AppRadius.pillRadius,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ActivityStreakHistoryScreen(
+                      activity: activity,
+                      checkIns: widget.checkIns,
+                      tasks: widget.tasks,
+                    ),
                   ),
+                );
+              },
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      activity.isArchived ? 'View History' : 'View All Months',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ],
                 ),
-              );
-            },
-            style: AppComponents.primaryButtonStyle(
-              brightness: Theme.of(context).brightness,
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('View All Months'),
-                SizedBox(width: AppSpacing.sm),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: AppDimensions.iconSm,
-                ),
-              ],
+              ),
             ),
           ),
         ),
+        if (widget.onUnarchive != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: widget.onUnarchive,
+              style: AppComponents.secondaryButtonStyle(
+                brightness: Theme.of(context).brightness,
+              ),
+              icon: const Icon(
+                Icons.unarchive_outlined,
+                size: AppDimensions.iconSm,
+              ),
+              label: const Text('Unarchive'),
+            ),
+          ),
+        ],
         if (widget.onStartAgain != null) ...[
           const SizedBox(height: AppSpacing.md),
           SizedBox(
@@ -1031,6 +1443,28 @@ class _ActivityMonthCalendarSectionState
                 size: AppDimensions.iconSm,
               ),
               label: const Text('Start Again'),
+            ),
+          ),
+        ],
+        if (widget.onArchive != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: widget.onArchive,
+              style: AppComponents.secondaryButtonStyle(
+                brightness: Theme.of(context).brightness,
+              ).copyWith(
+                backgroundColor: WidgetStatePropertyAll(
+                  AppTheme.errorColor.withValues(alpha: 0.12),
+                ),
+                foregroundColor: WidgetStatePropertyAll(AppTheme.errorColor),
+              ),
+              icon: const Icon(
+                Icons.archive_outlined,
+                size: AppDimensions.iconSm,
+              ),
+              label: const Text('Archive'),
             ),
           ),
         ],
@@ -1050,10 +1484,10 @@ class _TaskCheckbox extends StatelessWidget {
     return Semantics(
       checked: checked,
       child: Container(
-        width: 22,
-        height: 22,
+        width: 18,
+        height: 18,
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(5),
           color: checked ? primary : null,
           border: Border.all(
             color: checked
@@ -1071,6 +1505,57 @@ class _TaskCheckbox extends StatelessWidget {
             : null,
       ),
     );
+  }
+}
+
+class _ActivityCardWavePainter extends CustomPainter {
+  final Color waveColor;
+
+  const _ActivityCardWavePainter({required this.waveColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final primaryPaint = Paint()
+      ..color = waveColor
+      ..style = PaintingStyle.fill;
+
+    final primaryPath = Path()
+      ..moveTo(size.width * 0.62, size.height)
+      ..cubicTo(
+        size.width * 0.68,
+        size.height * 0.64,
+        size.width * 0.78,
+        size.height * 0.22,
+        size.width,
+        size.height * 0.26,
+      )
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    canvas.drawPath(primaryPath, primaryPaint);
+
+    final secondaryPaint = Paint()
+      ..color = waveColor.withValues(alpha: waveColor.a * 0.7)
+      ..style = PaintingStyle.fill;
+
+    final secondaryPath = Path()
+      ..moveTo(size.width * 0.48, size.height)
+      ..cubicTo(
+        size.width * 0.58,
+        size.height * 0.70,
+        size.width * 0.74,
+        size.height * 0.66,
+        size.width * 0.86,
+        size.height,
+      )
+      ..close();
+
+    canvas.drawPath(secondaryPath, secondaryPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ActivityCardWavePainter oldDelegate) {
+    return oldDelegate.waveColor != waveColor;
   }
 }
 

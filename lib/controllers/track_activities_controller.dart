@@ -134,6 +134,7 @@ class TrackActivitiesController extends ChangeNotifier {
     int focusDuration = 25,
     int? defaultDurationMinutes,
     bool isPomodoroFocusEnabled = false,
+    String? category,
     String? symbolType,
     String? symbolValue,
   }) async {
@@ -154,6 +155,7 @@ class TrackActivitiesController extends ChangeNotifier {
         focusDuration: focusDuration,
         defaultDurationMinutes: defaultDurationMinutes,
         isPomodoroFocusEnabled: isPomodoroFocusEnabled,
+        category: category,
         symbolType: symbolType,
         symbolValue: symbolValue,
       );

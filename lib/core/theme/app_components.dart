@@ -80,7 +80,7 @@ class AppComponents {
         if (icon != null) ...[
           Icon(
             icon,
-            size: AppDimensions.iconSm,
+            size: AppDimensions.iconSection,
             color: AppColors.primaryAccentColor(context),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -98,22 +98,62 @@ class AppComponents {
     );
   }
 
+  /// Compact pill badge using global compact badge tokens.
+  static Widget compactPillBadge({
+    required String label,
+    required Color backgroundColor,
+    required Color foregroundColor,
+    Color? borderColor,
+    IconData? icon,
+    Color? iconColor,
+  }) {
+    return pillBadge(
+      label: label,
+      backgroundColor: backgroundColor,
+      foregroundColor: foregroundColor,
+      borderColor: borderColor,
+      icon: icon,
+      iconSize: AppDimensions.iconXs,
+      iconColor: iconColor,
+      textStyle: AppTextStyles.compactBadge,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.compactBadgeHorizontal,
+        vertical: AppSpacing.compactBadgeVertical,
+      ),
+      minHeight: AppDimensions.compactBadgeHeight,
+    );
+  }
+
   /// Pill badge using global radius, height, and typography tokens.
   static Widget pillBadge({
     required String label,
     required Color backgroundColor,
     required Color foregroundColor,
     Color? borderColor,
+    IconData? icon,
+    double iconSize = 14.0,
+    Color? iconColor,
+    TextStyle? textStyle,
+    EdgeInsetsGeometry? padding,
+    double? minHeight,
   }) {
+    final textWidget = Text(
+      label,
+      style: (textStyle ?? AppTextStyles.caption).copyWith(
+        color: foregroundColor,
+        fontWeight: FontWeight.w600,
+        height: 1.1,
+      ),
+    );
     return Container(
-      constraints: const BoxConstraints(
-        minHeight: AppDimensions.badgeHeight,
+      constraints: BoxConstraints(
+        minHeight: minHeight ?? AppDimensions.badgeHeight,
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      alignment: Alignment.center,
+      padding: padding ??
+          const EdgeInsets.symmetric(
+            horizontal: 10.0,
+            vertical: 3.0,
+          ),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: AppRadius.pillRadius,
@@ -124,12 +164,23 @@ class AppComponents {
                 width: AppDimensions.borderWidth,
               ),
       ),
-      child: Text(
-        label,
-        style: AppTextStyles.label.copyWith(
-          color: foregroundColor,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Center(
+        widthFactor: 1.0,
+        child: icon == null
+            ? textWidget
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: iconSize,
+                    color: iconColor ?? foregroundColor,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  textWidget,
+                ],
+              ),
       ),
     );
   }
@@ -279,6 +330,70 @@ class AppComponents {
       ),
       textStyle: WidgetStatePropertyAll(
         AppTextStyles.buttonLabel.copyWith(color: primary),
+      ),
+    );
+  }
+
+  /// Centralized text input following Lavender Soft UI styling and sentence
+  /// capitalization by default.
+  static Widget textField(
+    BuildContext context, {
+    TextEditingController? controller,
+    FocusNode? focusNode,
+    String? hintText,
+    String? labelText,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+    String? errorText,
+    TextStyle? style,
+    TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    TextCapitalization textCapitalization = TextCapitalization.sentences,
+    int? minLines = 1,
+    int? maxLines = 1,
+    int? maxLength,
+    bool autofocus = false,
+    bool enabled = true,
+    bool isDense = true,
+    EdgeInsetsGeometry? contentPadding,
+    ValueChanged<String>? onSubmitted,
+    ValueChanged<String>? onChanged,
+  }) {
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      enabled: enabled,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      textCapitalization: textCapitalization,
+      minLines: minLines,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      onSubmitted: onSubmitted,
+      onChanged: onChanged,
+      style: style ??
+          AppTextStyles.bodyRegular.copyWith(
+            color: AppColors.textPrimaryColor(context),
+          ),
+      decoration: inputDecoration(
+        context,
+        hintText: hintText,
+        labelText: labelText,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+        errorText: errorText,
+        enabled: enabled,
+      ).copyWith(
+        isDense: isDense,
+        counterStyle: AppTextStyles.micro.copyWith(
+          color: AppColors.textSecondaryColor(context),
+        ),
+        contentPadding: contentPadding ??
+            const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 10,
+            ),
       ),
     );
   }
