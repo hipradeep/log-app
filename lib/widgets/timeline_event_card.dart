@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/app_theme.dart';
 import '../controllers/calendar_scheduler_controller.dart';
@@ -261,7 +260,7 @@ class TimelineEventCard extends StatelessWidget {
                                   children: [
                                     Text(
                                       headingText,
-                                      style: GoogleFonts.outfit(
+                                      style: TextStyle(fontFamily: 'Inter', 
                                         color: event.isCompleted ? colors.text.withValues(alpha: 0.5) : colors.text,
                                         fontSize: titleSize,
                                         fontWeight: FontWeight.bold,

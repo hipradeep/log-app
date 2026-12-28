@@ -81,7 +81,7 @@ class CacheService {
 
   Future<String> getUserName() async {
     final cache = await _readCache();
-    return cache['user_name'] as String? ?? 'Log User';
+    return cache['user_name'] as String? ?? 'Pradeep';
   }
 
   Future<void> saveUserAvatar(String avatar) async {
@@ -437,6 +437,21 @@ class CacheService {
     }
   }
 
+  Future<void> saveLastUsedBudgetId(String budgetId) async {
+    final normalized = budgetId.trim();
+    if (normalized.isEmpty) return;
+    final cache = await _readCache();
+    cache['last_used_budget_id'] = normalized;
+    await _writeCache(cache);
+  }
+
+  Future<String?> getLastUsedBudgetId() async {
+    final cache = await _readCache();
+    final id = cache['last_used_budget_id'] as String?;
+    if (id == null || id.trim().isEmpty) return null;
+    return id.trim();
+  }
+
   Future<void> savePresetDuration(String presetName, int durationMinutes) async {
     final cache = await _readCache();
     final Map<String, dynamic> presetDurations = Map<String, dynamic>.from(cache['preset_durations'] as Map? ?? {});
@@ -607,6 +622,56 @@ class CacheService {
     await _serialized(() async {
       final cache = await _readCacheRaw();
       cache['hour_log_labels'] = labels;
+      final file = await _file;
+      await file.writeAsString(jsonEncode(cache), flush: true);
+    });
+  }
+
+  Future<bool> getAppNotificationsEnabled() async {
+    final cache = await _readCache();
+    return cache['app_notifications_enabled'] as bool? ?? true;
+  }
+
+  Future<void> setAppNotificationsEnabled(bool enabled) async {
+    await _serialized(() async {
+      final cache = await _readCacheRaw();
+      cache['app_notifications_enabled'] = enabled;
+      final file = await _file;
+      await file.writeAsString(jsonEncode(cache), flush: true);
+    });
+  }
+
+  Future<Set<String>> getMutedActivityIds() async {
+    final cache = await _readCache();
+    final raw = cache['muted_activity_ids'];
+    if (raw is List) {
+      return raw.map((e) => e.toString()).toSet();
+    }
+    return <String>{};
+  }
+
+  Future<void> setMutedActivityIds(Set<String> ids) async {
+    await _serialized(() async {
+      final cache = await _readCacheRaw();
+      cache['muted_activity_ids'] = ids.toList();
+      final file = await _file;
+      await file.writeAsString(jsonEncode(cache), flush: true);
+    });
+  }
+
+  Future<Map<String, dynamic>> getUrlBlockerData() async {
+    final cache = await _readCache();
+    final raw = cache['url_blocker_data'];
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<void> saveUrlBlockerData(Map<String, dynamic> data) async {
+    await _serialized(() async {
+      final cache = await _readCacheRaw();
+      cache['url_blocker_data'] = data;
       final file = await _file;
       await file.writeAsString(jsonEncode(cache), flush: true);
     });

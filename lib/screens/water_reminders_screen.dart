@@ -6,6 +6,7 @@ import '../services/notification_service.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
+import '../widgets/notification_permission_dialogs.dart';
 
 class WaterRemindersScreen extends StatelessWidget {
   final WaterLogController controller;
@@ -16,6 +17,12 @@ class WaterRemindersScreen extends StatelessWidget {
   });
 
   Future<void> _selectReminderTime(BuildContext context) async {
+    final allowed = await ensureNotificationPermissionForEnable(
+      context,
+      reason:
+          'Water reminder permission is disabled. Open system settings and allow notifications for LOG before adding a reminder time.',
+    );
+    if (!allowed || !context.mounted) return;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
@@ -109,7 +116,17 @@ class WaterRemindersScreen extends StatelessWidget {
                   Switch(
                     value: settings.notificationsEnabled,
                     activeThumbColor: AppTheme.primaryAccentColor(context),
-                    onChanged: controller.toggleNotifications,
+                    onChanged: (value) async {
+                      if (value) {
+                        final allowed = await ensureNotificationPermissionForEnable(
+                          context,
+                          reason:
+                              'Water reminder permission is disabled. Open system settings and allow notifications for LOG before enabling water alerts.',
+                        );
+                        if (!allowed) return;
+                      }
+                      await controller.toggleNotifications(value);
+                    },
                   ),
                 ],
               ),
@@ -132,9 +149,18 @@ class WaterRemindersScreen extends StatelessWidget {
                     child: _IntervalChip(
                       label: 'Every 1h',
                       isSelected: settings.hourlyInterval == 1,
-                      onTap: () => controller.updateHourlyInterval(
-                        settings.hourlyInterval == 1 ? 0 : 1,
-                      ),
+                      onTap: () async {
+                        final next = settings.hourlyInterval == 1 ? 0 : 1;
+                        if (next > 0) {
+                          final allowed = await ensureNotificationPermissionForEnable(
+                            context,
+                            reason:
+                                'Water reminder permission is disabled. Open system settings and allow notifications for LOG before enabling interval alerts.',
+                          );
+                          if (!allowed) return;
+                        }
+                        await controller.updateHourlyInterval(next);
+                      },
                     ),
                   ),
                   const HGapSm(),
@@ -142,9 +168,18 @@ class WaterRemindersScreen extends StatelessWidget {
                     child: _IntervalChip(
                       label: 'Every 2h',
                       isSelected: settings.hourlyInterval == 2,
-                      onTap: () => controller.updateHourlyInterval(
-                        settings.hourlyInterval == 2 ? 0 : 2,
-                      ),
+                      onTap: () async {
+                        final next = settings.hourlyInterval == 2 ? 0 : 2;
+                        if (next > 0) {
+                          final allowed = await ensureNotificationPermissionForEnable(
+                            context,
+                            reason:
+                                'Water reminder permission is disabled. Open system settings and allow notifications for LOG before enabling interval alerts.',
+                          );
+                          if (!allowed) return;
+                        }
+                        await controller.updateHourlyInterval(next);
+                      },
                     ),
                   ),
                   const HGapSm(),
@@ -152,9 +187,18 @@ class WaterRemindersScreen extends StatelessWidget {
                     child: _IntervalChip(
                       label: 'Every 3h',
                       isSelected: settings.hourlyInterval == 3,
-                      onTap: () => controller.updateHourlyInterval(
-                        settings.hourlyInterval == 3 ? 0 : 3,
-                      ),
+                      onTap: () async {
+                        final next = settings.hourlyInterval == 3 ? 0 : 3;
+                        if (next > 0) {
+                          final allowed = await ensureNotificationPermissionForEnable(
+                            context,
+                            reason:
+                                'Water reminder permission is disabled. Open system settings and allow notifications for LOG before enabling interval alerts.',
+                          );
+                          if (!allowed) return;
+                        }
+                        await controller.updateHourlyInterval(next);
+                      },
                     ),
                   ),
                 ],

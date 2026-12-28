@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:log/core/core_ui.dart';
 import '../models/note_block.dart';
@@ -743,7 +742,7 @@ class NoteTitleField extends StatelessWidget {
     return TextFormField(
       controller: controller.titleController,
       focusNode: controller.titleFocusNode,
-      style: GoogleFonts.outfit(
+      style: TextStyle(fontFamily: 'Inter', 
         fontSize: 25,
         fontWeight: FontWeight.bold,
         height: 1.2,
@@ -754,7 +753,7 @@ class NoteTitleField extends StatelessWidget {
       textInputAction: TextInputAction.newline,
       decoration: InputDecoration(
         hintText: 'Title',
-        hintStyle: GoogleFonts.outfit(
+        hintStyle: TextStyle(fontFamily: 'Inter', 
           fontSize: 25,
           fontWeight: FontWeight.bold,
           color: AppTheme.hintColor(context),

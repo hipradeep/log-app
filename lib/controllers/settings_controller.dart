@@ -5,7 +5,7 @@ import '../services/notification_service.dart';
 class SettingsController extends ChangeNotifier {
   final CacheService _cacheService = CacheService();
 
-  String _userName = 'Log User';
+  String _userName = 'Pradeep';
   String _userAvatar = '🦁';
   bool _dailyReminder = false;
 

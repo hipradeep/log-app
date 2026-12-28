@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:log/core/core_ui.dart';
 import 'package:log/core/core_services.dart';
 import '../models/budget.dart';
 import '../screens/manage_labels_screen.dart';
 import '../services/budget_service.dart';
+import 'sheet_header.dart';
 
 /// Tag definition for expense categories
 class _ExpenseTag {
@@ -426,7 +427,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   }
 
   void _onExpenseTypeChanged(bool isExpense) {
-    _isExpense = isExpense;
+    setState(() => _isExpense = isExpense);
   }
 
   void _handleBudgetChanged(String? val) {
@@ -446,124 +447,120 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   String? _validateDescription(String? val) => null;
 
   Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.existingTransaction != null
-                    ? (widget.existingTransaction!.isValidated
-                        ? 'Edit Transaction'
-                        : 'Validate Auto-Transaction')
-                    : 'Log Expense',
-                style: AppTheme.headingMedium.copyWith(fontSize: 20),
-              ),
-              const SizedBox(height: 4),
-              if (_isLoadingBudgets)
-                SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryColor),
-                )
-              else if (_availableBudgets.isNotEmpty)
-                Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.25),
+    final title = widget.existingTransaction != null
+        ? (widget.existingTransaction!.isValidated
+            ? 'Edit Transaction'
+            : 'Validate Auto-Transaction')
+        : 'Log Expense';
+
+    final Widget subtitleWidget;
+    if (_isLoadingBudgets) {
+      subtitleWidget = SizedBox(
+        height: 20,
+        width: 20,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: AppTheme.primaryColor,
+        ),
+      );
+    } else if (_availableBudgets.isNotEmpty) {
+      subtitleWidget = Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AppTheme.primaryColor.withValues(alpha: 0.25),
+          ),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: _selectedBudgetId,
+            isDense: true,
+            borderRadius: BorderRadius.circular(14),
+            dropdownColor: AppTheme.surface(context),
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppTheme.primaryColor,
+              size: 18,
+            ),
+            selectedItemBuilder: (context) => _availableBudgets.map((b) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 14,
+                    color: AppTheme.primaryColor,
+                  ),
+                  const HGapXs(),
+                  Text(
+                    b.name,
+                    style: AppTheme.bodyMedium.copyWith(
+                      color: AppTheme.primaryColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedBudgetId,
-                      isDense: true,
-                      borderRadius: BorderRadius.circular(14),
-                      dropdownColor: AppTheme.surface(context),
-                      icon: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 18,
+                ],
+              );
+            }).toList(),
+            items: _availableBudgets.map((b) {
+              final isSelected = b.id == _selectedBudgetId;
+              return DropdownMenuItem<String>(
+                value: b.id,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isSelected
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      size: 15,
+                      color: isSelected
+                          ? AppTheme.primaryColor
+                          : AppTheme.textSecondaryColor(context),
+                    ),
+                    const HGapSm(),
+                    Text(
+                      b.name,
+                      style: AppTheme.bodyMedium.copyWith(
+                        color: isSelected
+                            ? AppTheme.primaryColor
+                            : AppTheme.textPrimaryColor(context),
+                        fontSize: 13,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.normal,
                       ),
-                      selectedItemBuilder: (context) => _availableBudgets.map((b) {
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.account_balance_wallet_outlined,
-                              size: 14,
-                              color: AppTheme.primaryColor,
-                            ),
-                            const HGapXs(),
-                            Text(
-                              b.name,
-                              style: AppTheme.bodyMedium.copyWith(
-                                color: AppTheme.primaryColor,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        );
-                      }).toList(),
-                      items: _availableBudgets.map((b) {
-                        final isSelected = b.id == _selectedBudgetId;
-                        return DropdownMenuItem<String>(
-                          value: b.id,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                                size: 15,
-                                color: isSelected
-                                    ? AppTheme.primaryColor
-                                    : AppTheme.textSecondaryColor(context),
-                              ),
-                              const HGapSm(),
-                              Text(
-                                b.name,
-                                style: AppTheme.bodyMedium.copyWith(
-                                  color: isSelected
-                                      ? AppTheme.primaryColor
-                                      : AppTheme.textPrimaryColor(context),
-                                  fontSize: 13,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: _handleBudgetChanged,
                     ),
-                  ),
-                )
-              else
-                Text(
-                  'Category: ${widget.categoryName ?? _selectedCategoryName ?? ''}',
-                  style: AppTheme.bodyMedium.copyWith(color: AppTheme.textSecondaryColor(context)),
+                  ],
                 ),
-            ],
+              );
+            }).toList(),
+            onChanged: _handleBudgetChanged,
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.subtleFillColor(context),
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.borderColor(context)),
-          ),
-          child: IconButton(
-            onPressed: _handleClose,
-            icon: Icon(Icons.close_rounded, color: AppTheme.textSecondaryColor(context), size: 20),
-          ),
+      );
+    } else {
+      subtitleWidget = Text(
+        'Category: ${widget.categoryName ?? _selectedCategoryName ?? ''}',
+        style: AppTheme.bodyMedium.copyWith(
+          color: AppTheme.textSecondaryColor(context),
         ),
-      ],
+      );
+    }
+
+    return SheetHeader(
+      title: title,
+      subtitleWidget: subtitleWidget,
+      padding: EdgeInsets.zero,
+      onClose: _handleClose,
+      leading: Icon(
+        Icons.receipt_long_rounded,
+        color: AppTheme.primaryAccentColor(context),
+        size: 28,
+      ),
     );
   }
 

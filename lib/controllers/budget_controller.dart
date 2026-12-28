@@ -17,6 +17,8 @@ class BudgetController extends ChangeNotifier {
   bool _transactionsLoaded = false;
   String? _errorMessage;
   String? _selectedBudgetId;
+  String? _lastUsedBudgetId;
+  bool _disposed = false;
   
   ValueChanged<Budget?>? onBudgetChanged;
 
@@ -27,6 +29,7 @@ class BudgetController extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get selectedBudgetId => _selectedBudgetId;
+  String? get lastUsedBudgetId => _lastUsedBudgetId;
   bool get isAllSelected => _selectedBudgetId == allBudgetsId;
 
   Budget? get selectedBudget {
@@ -54,16 +57,36 @@ class BudgetController extends ChangeNotifier {
 
   BudgetController({this.onBudgetChanged, String? initialSelectedBudgetId}) {
     _selectedBudgetId = initialSelectedBudgetId;
+    if (initialSelectedBudgetId != null &&
+        initialSelectedBudgetId != allBudgetsId) {
+      _lastUsedBudgetId = initialSelectedBudgetId;
+    }
+    _loadLastUsedBudgetId();
     _initStream();
     _cacheResetSub = CacheService().onCacheReset.listen((_) {
       _selectedBudgetId = null;
+      _lastUsedBudgetId = null;
       _checkAndUpdateSelectedBudget();
       notifyListeners();
     });
   }
 
+  Future<void> _loadLastUsedBudgetId() async {
+    final cachedId = await CacheService().getLastUsedBudgetId();
+    if (_disposed || cachedId == null) return;
+    _lastUsedBudgetId = cachedId;
+    if (_selectedBudgetId == null && _budgets.isNotEmpty) {
+      _checkAndUpdateSelectedBudget();
+    }
+    notifyListeners();
+  }
+
   void updateSelectedBudgetId(String? id) {
     _selectedBudgetId = id;
+    if (id != null && id != allBudgetsId) {
+      _lastUsedBudgetId = id;
+      CacheService().saveLastUsedBudgetId(id);
+    }
     onBudgetChanged?.call(selectedBudget);
     notifyListeners();
   }
@@ -123,8 +146,16 @@ class BudgetController extends ChangeNotifier {
         onBudgetChanged?.call(selectedBudget);
       }
     } else if (_budgets.isNotEmpty) {
-      final activeBudgets = _budgets.where((b) => b.isActive).toList();
-      _selectedBudgetId = activeBudgets.isNotEmpty ? activeBudgets.first.id : _budgets.first.id;
+      final cachedMatch = _lastUsedBudgetId == null
+          ? null
+          : _budgets.where((b) => b.id == _lastUsedBudgetId).firstOrNull;
+      if (cachedMatch != null) {
+        _selectedBudgetId = cachedMatch.id;
+      } else {
+        final activeBudgets = _budgets.where((b) => b.isActive).toList();
+        _selectedBudgetId =
+            activeBudgets.isNotEmpty ? activeBudgets.first.id : _budgets.first.id;
+      }
       onBudgetChanged?.call(selectedBudget);
     }
   }
@@ -147,6 +178,7 @@ class BudgetController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _cacheResetSub?.cancel();
     _budgetSub?.cancel();
     _transactionSub?.cancel();

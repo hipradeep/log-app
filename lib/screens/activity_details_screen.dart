@@ -499,14 +499,16 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
         label: 'Reminder Enabled',
         value: activity.reminderEnabled ? 'Yes' : 'No',
       ),
-      divider,
-      _buildDetailRow(
-        icon: Icons.access_time_rounded,
-        label: 'Reminder Time',
-        value: activity.scheduledTime != null
-            ? _formatScheduledTime(activity.scheduledTime!)
-            : 'Not set',
-      ),
+      if (activity.trackingType != 'multiple') ...[
+        divider,
+        _buildDetailRow(
+          icon: Icons.access_time_rounded,
+          label: 'Reminder Time',
+          value: activity.scheduledTime != null
+              ? _formatScheduledTime(activity.scheduledTime!)
+              : 'Not set',
+        ),
+      ],
       divider,
       _buildDetailRow(
         icon: Icons.flag_rounded,
@@ -744,7 +746,7 @@ class _ActivityDetailsScreenState extends State<ActivityDetailsScreen> {
                   label: formattedTime,
                   backgroundColor: AppColors.primaryContainerColor(context),
                   foregroundColor: AppTheme.primaryAccentColor(context),
-                  icon: Icons.access_time_rounded,
+                  icon: Icons.notifications_active_rounded,
                 ),
               ],
             ],
@@ -1352,7 +1354,7 @@ class _ActivityMonthCalendarSectionState
           color: Colors.transparent,
           borderRadius: AppRadius.pillRadius,
           child: Ink(
-            height: AppDimensions.compactButtonHeight,
+            height: AppDimensions.primaryButtonHeight,
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: AppRadius.pillRadius,

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="560" viewBox="0 0 300 560" fill="none">
+  <defs>
+    <linearGradient id="lavenderWash" x1="224" y1="214" x2="292" y2="478" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F1E9FF" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#E6D8FF" stop-opacity=".48"/>
+    </linearGradient>
+    <linearGradient id="softFade" x1="236" y1="250" x2="291" y2="389" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9DEFF" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#E9DEFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Oversized, soft curved lavender shape entering from the right edge -->
+  <path d="M300 228C280 235 258 246 243 263C220 289 218 324 222 356C226 392 215 422 196 451C181 473 164 493 153 523C147 540 146 551 146 560H300V228Z" fill="url(#lavenderWash)"/>
+  <path d="M300 246C278 257 261 270 251 290C239 313 243 341 245 365C248 397 237 425 219 450C204 472 188 495 180 520" stroke="#E5D9FA" stroke-opacity=".28" stroke-width="1.2"/>
+  <path d="M300 228C280 235 258 246 243 263C220 289 218 324 222 356C226 392 215 422 196 451C181 473 164 493 153 523C147 540 146 551 146 560H300V228Z" fill="url(#softFade)"/>
+</svg>

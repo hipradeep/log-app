@@ -398,3 +398,68 @@ class AppComponents {
     );
   }
 }
+
+/// Compact pill-shaped filled action button for app bars (e.g. Save).
+class AppBarFilledButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+
+  const AppBarFilledButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.backgroundColor,
+    this.foregroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor:
+            backgroundColor ?? AppColors.primaryAccentColor(context),
+        foregroundColor:
+            foregroundColor ?? Theme.of(context).colorScheme.onPrimary,
+        minimumSize: const Size(0, AppDimensions.appBarActionHeight),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xs,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.pillRadius,
+        ),
+        textStyle: AppTextStyles.label.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+}
+
+/// Brand wordmark ("Log.") matching `assets/images/log_logo.svg` and
+/// adapting automatically to Light and Dark Lavender Soft UI themes.
+class AppLogLogo extends StatelessWidget {
+  final double fontSize;
+
+  const AppLogLogo({
+    super.key,
+    this.fontSize = 32,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDarkMode(context);
+    return Image.asset(
+      isDark ? 'assets/images/log_logo_dark.png' : 'assets/images/log_logo.png',
+      height: fontSize * 1.15,
+      fit: BoxFit.contain,
+      alignment: Alignment.centerLeft,
+      filterQuality: FilterQuality.high,
+      opacity: AlwaysStoppedAnimation<double>(isDark ? 0.70 : 0.85),
+    );
+  }
+}

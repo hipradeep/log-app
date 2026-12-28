@@ -24,6 +24,7 @@ class FullScreenPage extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final PageAlignment alignment;
   final String? title;
+  final Widget? titleWidget;
   final TextStyle? titleStyle;
   final bool showBackButton;
   final VoidCallback? onBackPress;
@@ -44,6 +45,7 @@ class FullScreenPage extends StatelessWidget {
     this.padding = AppTheme.defaultScreenPadding,
     this.alignment = PageAlignment.topLeft,
     this.title,
+    this.titleWidget,
     this.titleStyle,
     this.showBackButton = false,
     this.onBackPress,
@@ -170,9 +172,11 @@ class FullScreenPage extends StatelessWidget {
                 ),
               ),
             if ((leading != null || showBackButton || hasDrawer) &&
-                title != null)
+                (title != null || titleWidget != null))
               const HGapMd(),
-            if (title != null)
+            if (titleWidget != null)
+              Expanded(child: titleWidget!)
+            else if (title != null)
               Expanded(
                 child: Text(
                   title!,
@@ -204,7 +208,8 @@ class FullScreenPage extends StatelessWidget {
       builder: (context, showBanner, _) {
         final double bannerHeight = showBanner ? GlobalOverlayRegistry.bannerHeight : 0.0;
 
-        final double headerPadding = (title != null || showBackButton || leading != null || hasDrawer)
+        final bool hasTitle = title != null || titleWidget != null;
+        final double headerPadding = (hasTitle || showBackButton || leading != null || hasDrawer)
             ? (statusBarHeight + (headerSpacing ?? 72.0) + bannerHeight)
             : (showBanner ? (statusBarHeight + bannerHeight) : 0.0);
 
@@ -257,7 +262,7 @@ class FullScreenPage extends StatelessWidget {
           );
         }
 
-        if (useSafeArea && !((title != null || showBackButton || leading != null || hasDrawer))) {
+        if (useSafeArea && !((hasTitle || showBackButton || leading != null || hasDrawer))) {
           content = SafeArea(child: content);
         }
 
@@ -273,7 +278,7 @@ class FullScreenPage extends StatelessWidget {
             children: [
               if (backgroundWidgets != null) ...backgroundWidgets!,
               content,
-              if (title != null || showBackButton || leading != null || hasDrawer || showBanner)
+              if (hasTitle || showBackButton || leading != null || hasDrawer || showBanner)
                 Positioned(
                   top: 0,
                   left: 0,
@@ -284,7 +289,7 @@ class FullScreenPage extends StatelessWidget {
                       children: [
                         if (showBanner && GlobalOverlayRegistry.bannerBuilder != null)
                           GlobalOverlayRegistry.bannerBuilder!(context),
-                        if (title != null || showBackButton || leading != null || hasDrawer)
+                        if (hasTitle || showBackButton || leading != null || hasDrawer)
                           showBanner
                               ? MediaQuery(
                                   data: MediaQuery.of(context).copyWith(

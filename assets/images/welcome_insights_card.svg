@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="680" viewBox="0 0 960 680" role="img" aria-labelledby="title desc">
+  <title id="title">LOG progress illustration</title>
+  <desc id="desc">Clean vector illustration of a progress dashboard with line and donut charts, a potted houseplant, and stacked books.</desc>
+
+  <!-- Soft lavender backdrop curve -->
+  <path d="M 155 575 C 125 460, 175 290, 315 215 C 450 142, 600 95, 735 125 C 865 155, 915 295, 892 440 C 875 535, 825 580, 760 595 L 185 595 Z"
+        fill="#EFE8FD" opacity="0.85"/>
+
+  <!-- Subtle ground shadow -->
+  <ellipse cx="485" cy="598" rx="385" ry="18" fill="#DED2F5" opacity="0.7"/>
+
+  <!-- Main Dashboard Card -->
+  <g id="dashboard-card">
+    <rect x="200" y="70" width="600" height="430" rx="28" fill="#FFFFFF" stroke="#E5D8FF" stroke-width="3"/>
+
+    <!-- Top header pill -->
+    <rect x="242" y="106" width="160" height="16" rx="8" fill="#DDD7EB"/>
+
+    <!-- Line chart area -->
+    <rect x="242" y="146" width="312" height="202" rx="16" fill="#FAF7FF"/>
+    <path d="M 272 308 L 326 258 L 378 278 L 432 212 L 484 236 L 534 172 L 534 334 L 272 334 Z"
+          fill="#EDE4FD" opacity="0.7"/>
+    <path d="M 272 308 L 326 258 L 378 278 L 432 212 L 484 236 L 534 172"
+          fill="none" stroke="#873DF0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#873DF0" stroke="#FFFFFF" stroke-width="2.5">
+      <circle cx="272" cy="308" r="7.5"/>
+      <circle cx="326" cy="258" r="7.5"/>
+      <circle cx="378" cy="278" r="7.5"/>
+      <circle cx="432" cy="212" r="7.5"/>
+      <circle cx="484" cy="236" r="7.5"/>
+      <circle cx="534" cy="172" r="7.5"/>
+    </g>
+
+    <!-- Donut chart (r=64, circumference ≈ 402.1) -->
+    <g transform="translate(674, 246)">
+      <circle cx="0" cy="0" r="64" fill="none" stroke="#E5D8FF" stroke-width="26"/>
+      <circle cx="0" cy="0" r="64" fill="none" stroke="#BFA2F7" stroke-width="26"
+              stroke-dasharray="110 402" stroke-dashoffset="-155" transform="rotate(-90)"/>
+      <circle cx="0" cy="0" r="64" fill="none" stroke="#9F72F5" stroke-width="26"
+              stroke-dasharray="70 402" stroke-dashoffset="-95" transform="rotate(-90)"/>
+      <circle cx="0" cy="0" r="64" fill="none" stroke="#873DF0" stroke-width="26"
+              stroke-dasharray="95 402" transform="rotate(-90)"/>
+    </g>
+
+    <!-- Legend / status rows -->
+    <g>
+      <circle cx="258" cy="396" r="9" fill="#C4B0F8"/>
+      <rect x="282" y="389" width="210" height="14" rx="7" fill="#E3DFF0"/>
+      <circle cx="258" cy="438" r="9" fill="#C4B0F8"/>
+      <rect x="282" y="431" width="165" height="14" rx="7" fill="#E3DFF0"/>
+
+      <circle cx="604" cy="396" r="9" fill="#9D77DA"/>
+      <rect x="628" y="389" width="132" height="14" rx="7" fill="#E3DFF0"/>
+      <circle cx="604" cy="438" r="9" fill="#873DF0"/>
+      <rect x="628" y="431" width="104" height="14" rx="7" fill="#E3DFF0"/>
+    </g>
+  </g>
+
+  <!-- Potted Houseplant (bottom-left) -->
+  <g id="plant">
+    <!-- Leaves -->
+    <path d="M 188 468 C 165 400, 146 320, 178 242 C 218 288, 224 378, 200 468 Z"
+          fill="#4E8E49" stroke="#261F3D" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 180 468 C 132 425, 86 382, 76 325 C 122 330, 166 380, 190 468 Z"
+          fill="#3C7338" stroke="#261F3D" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 206 468 C 218 398, 252 342, 298 310 C 296 368, 260 426, 218 468 Z"
+          fill="#4E8E49" stroke="#261F3D" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Leaf veins -->
+    <path d="M 192 460 C 182 390, 176 322, 180 264" fill="none" stroke="#261F3D" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 184 460 C 148 418, 114 378, 92 340" fill="none" stroke="#261F3D" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 212 460 C 236 406, 260 364, 286 326" fill="none" stroke="#261F3D" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Pot -->
+    <path d="M 142 472 L 246 472 L 234 584 C 233 592, 226 598, 218 598 L 170 598 C 162 598, 155 592, 154 584 Z"
+          fill="#FFFFFF" stroke="#261F3D" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M 204 472 L 246 472 L 234 584 C 233 592, 226 598, 218 598 L 198 598 C 206 562, 208 516, 204 472 Z"
+          fill="#EAE3FB"/>
+    <rect x="134" y="458" width="120" height="20" rx="9" fill="#FFFFFF" stroke="#261F3D" stroke-width="4.5"/>
+  </g>
+
+  <!-- Stacked Books (bottom-right) -->
+  <g id="books">
+    <!-- Bottom book -->
+    <rect x="486" y="544" width="270" height="52" rx="10" fill="#FFFFFF" stroke="#261F3D" stroke-width="4.5"/>
+    <path d="M 692 544 L 748 544 C 752 544, 756 548, 756 552 L 756 588 C 756 592, 752 596, 748 596 L 692 596 Z"
+          fill="#EFE8FD" stroke="#261F3D" stroke-width="4"/>
+    <line x1="706" y1="562" x2="742" y2="562" stroke="#C4B0F8" stroke-width="3" stroke-linecap="round"/>
+    <line x1="706" y1="576" x2="742" y2="576" stroke="#C4B0F8" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Top book -->
+    <rect x="514" y="492" width="256" height="52" rx="10" fill="#9D77DA" stroke="#261F3D" stroke-width="4.5"/>
+    <path d="M 702 492 L 762 492 C 766 492, 770 496, 770 500 L 770 536 C 770 540, 766 544, 762 544 L 702 544 Z"
+          fill="#FFFFFF" stroke="#261F3D" stroke-width="4"/>
+    <line x1="716" y1="510" x2="754" y2="510" stroke="#DDD1FA" stroke-width="3" stroke-linecap="round"/>
+    <line x1="716" y1="524" x2="754" y2="524" stroke="#DDD1FA" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Baseline -->
+  <line x1="100" y1="598" x2="860" y2="598" stroke="#261F3D" stroke-width="4" stroke-linecap="round"/>
+</svg>

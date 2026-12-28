@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="340" viewBox="0 0 560 340" role="img" aria-labelledby="title desc">
+  <title id="title">LOG streak progress card</title>
+  <desc id="desc">Clean vector lavender streak card with flame icon, 12 days label and rising progress bars.</desc>
+
+  <!-- Soft ground shadow -->
+  <ellipse cx="280" cy="308" rx="235" ry="18" fill="#E8DDFC" opacity="0.75"/>
+
+  <!-- Stacked back card -->
+  <g transform="translate(280, 178) rotate(1.8) translate(-255, -125)">
+    <rect x="0" y="16" width="510" height="250" rx="26" fill="#F8F5FE" stroke="#E5D8FF" stroke-width="2.5"/>
+  </g>
+
+  <!-- Front tilted Streak card -->
+  <g transform="translate(280, 162) rotate(-2.4) translate(-255, -130)">
+    <rect x="0" y="0" width="510" height="260" rx="26" fill="#FFFFFF" stroke="#E5D8FF" stroke-width="2.5"/>
+
+    <!-- Header: Flame icon + Streak + 12 days -->
+    <path d="M 52 58 C 36 42, 42 20, 58 14 C 58 28, 68 30, 72 22 C 88 32, 86 58, 68 66 C 60 69, 55 64, 52 58 Z"
+          fill="#873DF0"/>
+    <path d="M 60 59 C 54 53, 56 44, 62 40 C 64 46, 68 47, 70 43 C 75 49, 73 59, 65 62 Z"
+          fill="#C4B0F8"/>
+    <text x="98" y="54" font-family="Inter, Arial, Helvetica, sans-serif" font-size="26" font-weight="600" fill="#17152F">Streak</text>
+    <text x="472" y="56" text-anchor="end" font-family="Inter, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#873DF0">12 days</text>
+
+    <!-- Divider -->
+    <line x1="36" y1="84" x2="474" y2="84" stroke="#EDE8F7" stroke-width="2"/>
+
+    <!-- 7 Rising Progress Bars -->
+    <g>
+      <rect x="44"  y="214" width="44" height="16"  rx="6" fill="#DFD1FC"/>
+      <rect x="107" y="196" width="44" height="34"  rx="6" fill="#D5C2FB"/>
+      <rect x="170" y="178" width="44" height="52"  rx="6" fill="#CCB3FA"/>
+      <rect x="233" y="158" width="44" height="72"  rx="6" fill="#C1A1F8"/>
+      <rect x="296" y="136" width="44" height="94"  rx="6" fill="#B48EF6"/>
+      <rect x="359" y="112" width="44" height="118" rx="6" fill="#A67BF4"/>
+      <rect x="422" y="88"  width="44" height="142" rx="6" fill="#873DF0"/>
+    </g>
+
+    <!-- Baseline -->
+    <line x1="36" y1="232" x2="474" y2="232" stroke="#E5D8FF" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

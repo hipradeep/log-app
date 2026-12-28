@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../services/cache_service.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
@@ -6,14 +7,16 @@ import '../widgets/full_screen_page.dart';
 import 'main_navigation_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key});
+  final bool popOnComplete;
+
+  const WelcomeScreen({super.key, this.popOnComplete = false});
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  static const int _pageCount = 3;
+  static const int _pageCount = 4;
 
   final PageController _pageController = PageController();
   bool _isStarting = false;
@@ -32,6 +35,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     await CacheService().saveHasSeenWelcome(true);
 
     if (!mounted) return;
+    if (widget.popOnComplete) {
+      Navigator.pop(context);
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
@@ -59,12 +66,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isFirstPage = _currentPage == 0;
     final isLastPage = _currentPage == _pageCount - 1;
+    final brightness = Theme.of(context).brightness;
 
     return FullScreenPage(
       showScaffold: true,
       isScrollable: false,
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+      backgroundWidgets: [
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            child: SvgPicture.asset(
+              'assets/images/onboarding_bg.svg',
+              width: MediaQuery.sizeOf(context).width * 1.05,
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomRight,
+              colorFilter: ColorFilter.mode(
+                Colors.white.withValues(alpha: 0.8),
+                BlendMode.modulate,
+              ),
+            ),
+          ),
+        ),
+      ],
+      padding: EdgeInsets.fromLTRB(
+        AppDimensions.screenHorizontalPadding,
+        AppSpacing.md,
+        AppDimensions.screenHorizontalPadding,
+        AppSpacing.lg,
+      ),
       children: [
         Expanded(
           child: PageView.builder(
@@ -81,252 +113,359 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             return AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: isActive ? 20 : 6,
+              width: isActive ? 20 : 8,
               height: 6,
               decoration: BoxDecoration(
                 color: isActive
-                    ? AppTheme.primaryColor
-                    : AppTheme.borderColor(context),
-                borderRadius: BorderRadius.circular(3),
+                    ? AppColors.primaryAccentColor(context)
+                    : AppColors.primaryBorderColor(context),
+                borderRadius: AppRadius.pillRadius,
               ),
             );
           }),
         ),
         const VGapLg(),
-        Column(
-          children: [
-            if (_isStarting)
-              const SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(
-                  child: SizedBox(
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _isStarting ? null : _next,
+            style: AppComponents.primaryButtonStyle(brightness: brightness),
+            child: _isStarting
+                ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
                       color: Colors.white,
                     ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isLastPage
+                            ? 'Start Logging'
+                            : (isFirstPage ? 'Get Started' : 'Continue'),
+                        style: AppTextStyles.buttonLabel.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const HGapSm(),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ],
                   ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFirstPage(BuildContext context) {
+    final primaryAccent = AppColors.primaryAccentColor(context);
+    final headingColor = AppColors.headingTextColor(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const AppLogLogo(fontSize: 32),
+            const Spacer(),
+            TextButton(
+              onPressed: _isStarting ? null : _getStarted,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondaryColor(context),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
                 ),
-              )
-            else
-              IconButton.filled(
-                onPressed: _next,
-                tooltip: isLastPage ? 'Get Started' : 'Next',
-                style: IconButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(48, 48),
-                ),
-                icon: const Icon(Icons.chevron_right_rounded, size: 26),
               ),
-            const VGapXs(),
-            Row(
-              children: [
-                TextButton(
-                  onPressed: _isStarting
-                      ? null
-                      : (_currentPage == 0 ? _getStarted : _back),
-                  child: Text(_currentPage == 0 ? 'Skip' : '< Back'),
+              child: Text(
+                'Skip',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondaryColor(context),
+                  fontWeight: FontWeight.w500,
                 ),
-                const Spacer(),
-                Text(
-                  '${_currentPage + 1} of $_pageCount',
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.7),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
+        const VGapXl(),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Track your\ndaily life,\n',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: headingColor,
+                ),
+              ),
+              TextSpan(
+                text: 'your way.',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: primaryAccent,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const VGapMd(),
+        Text(
+          'Build healthy habits, stay focused and make steady progress towards a better you.',
+          style: AppTextStyles.onboardingBody.copyWith(
+            color: headingColor,
+          ),
+        ),
+        const VGapLg(),
+        Expanded(
+          child: Center(
+            child: ClipRRect(
+              borderRadius: AppRadius.largeCardRadius,
+              child: SvgPicture.asset(
+                'assets/images/welcome_logbook_illustration.svg',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+        const VGapMd(),
+      ],
+    );
+  }
+
+  Widget _buildSecondPage(BuildContext context) {
+    final primaryAccent = AppColors.primaryAccentColor(context);
+    final headingColor = AppColors.headingTextColor(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const AppLogLogo(fontSize: 32),
+            const Spacer(),
+            TextButton(
+              onPressed: _isStarting ? null : _getStarted,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondaryColor(context),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+              ),
+              child: Text(
+                'Skip',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondaryColor(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const VGapXl(),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'All your life\nlogs in one\n',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: headingColor,
+                ),
+              ),
+              TextSpan(
+                text: 'simple space.',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: primaryAccent,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const VGapMd(),
+        Text(
+          'Track activities, notes, expenses, weight, fasting and more — all in one place.',
+          style: AppTextStyles.onboardingBody.copyWith(
+            color: headingColor,
+          ),
+        ),
+        const VGapXl(),
+        Expanded(
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/images/welcome_feature_cards.svg',
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+        const VGapMd(),
+      ],
+    );
+  }
+
+  Widget _buildThirdPage(BuildContext context) {
+    final primaryAccent = AppColors.primaryAccentColor(context);
+    final headingColor = AppColors.headingTextColor(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const AppLogLogo(fontSize: 32),
+            const Spacer(),
+            TextButton(
+              onPressed: _isStarting ? null : _getStarted,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondaryColor(context),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+              ),
+              child: Text(
+                'Skip',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondaryColor(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const VGapXl(),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Build\nconsistency\nwith visible\n',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: headingColor,
+                ),
+              ),
+              TextSpan(
+                text: 'progress.',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: primaryAccent,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const VGapMd(),
+        Text(
+          'Track your streaks, see your activity history and stay motivated every day.',
+          style: AppTextStyles.onboardingBody.copyWith(
+            color: headingColor,
+          ),
+        ),
+        const VGapXl(),
+        Expanded(
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/images/welcome_streak_card.svg',
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+        const VGapMd(),
+      ],
+    );
+  }
+
+  Widget _buildFourthPage(BuildContext context) {
+    final primaryAccent = AppColors.primaryAccentColor(context);
+    final headingColor = AppColors.headingTextColor(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const AppLogLogo(fontSize: 32),
+            const Spacer(),
+            TextButton(
+              onPressed: _isStarting ? null : _getStarted,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondaryColor(context),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+              ),
+              child: Text(
+                'Skip',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondaryColor(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const VGapXl(),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Understand\nyourself and\nimprove\n',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: headingColor,
+                ),
+              ),
+              TextSpan(
+                text: 'every day.',
+                style: AppTextStyles.onboardingHeadline.copyWith(
+                  color: primaryAccent,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const VGapMd(),
+        Text(
+          'Turn your logs into meaningful insights and make better choices for a healthier, happier you.',
+          style: AppTextStyles.onboardingBody.copyWith(
+            color: headingColor,
+          ),
+        ),
+        const VGapXl(),
+        Expanded(
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/images/welcome_insights_card.svg',
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+        const VGapMd(),
       ],
     );
   }
 
   Widget _buildPage(BuildContext context, int index) {
-    final title = switch (index) {
-      1 => 'Everything in one place',
-      2 => 'Stay focused',
-      _ => 'Welcome to LOG',
-    };
-    final description = switch (index) {
-      1 => 'Activities, budgets, and notes stay organized together.',
-      2 => 'Build momentum with focus sessions and quick captures.',
-      _ => 'Your all-in-one space to plan, track, and remember.',
-    };
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _WelcomeHero(index: index),
-            const VGapXl(),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppTheme.headingLarge.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: 28,
-              ),
-            ),
-            const VGapSm(),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: AppTheme.bodyMedium.copyWith(
-                color: AppTheme.textSecondaryColor(context),
-                height: 1.45,
-              ),
-            ),
-            if (index == 1) ...[
-              const VGapLg(),
-              _WelcomeFeature(
-                icon: Icons.check_circle_outline_rounded,
-                title: 'Activities & habits',
-                description: 'Check in daily, follow streaks, and stay consistent.',
-              ),
-              const VGapMd(),
-              _WelcomeFeature(
-                icon: Icons.account_balance_wallet_outlined,
-                title: 'Budgets & expenses',
-                description: 'Track spending, categories, and your monthly limits.',
-              ),
-            ],
-            if (index == 2) ...[
-              const VGapLg(),
-              _WelcomeFeature(
-                icon: Icons.timer_outlined,
-                title: 'Focus & notes',
-                description: 'Run Pomodoro sessions and capture quick thoughts.',
-              ),
-              const VGapLg(),
-              Text(
-                'Your data is securely stored in your LOG account.',
-                textAlign: TextAlign.center,
-                style: AppTheme.bodySmall.copyWith(
-                  color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.7),
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WelcomeHero extends StatelessWidget {
-  final int index;
-
-  const _WelcomeHero({required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = switch (index) {
-      1 => Icons.dashboard_customize_rounded,
-      2 => Icons.timer_rounded,
-      _ => Icons.auto_awesome_rounded,
-    };
-
-    return Container(
-      width: 168,
-      height: 168,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(52),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppTheme.primaryColor.withValues(alpha: 0.22),
-            AppTheme.primaryColor.withValues(alpha: 0.04),
-          ],
-        ),
-        border: Border.all(
-          color: AppTheme.primaryColor.withValues(alpha: 0.22),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.12),
-            blurRadius: 32,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: Center(
-        child: index == 0
-            ? Image.asset(
-                'assets/images/splash_logo.png',
-                width: 100,
-                height: 100,
-                fit: BoxFit.contain,
-              )
-            : Icon(
-                icon,
-                size: 72,
-                color: AppTheme.primaryAccentColor(context),
-              ),
-      ),
-    );
-  }
-}
-
-class _WelcomeFeature extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String description;
-
-  const _WelcomeFeature({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            icon,
-            color: AppTheme.primaryAccentColor(context),
-            size: 20,
-          ),
-        ),
-        const HGapMd(),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const VGapXs(),
-              Text(
-                description,
-                style: AppTheme.bodySmall.copyWith(
-                  color: AppTheme.textSecondaryColor(context),
-                  height: 1.35,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    if (index == 0) {
+      return _buildFirstPage(context);
+    }
+    if (index == 1) {
+      return _buildSecondPage(context);
+    }
+    if (index == 2) {
+      return _buildThirdPage(context);
+    }
+    return _buildFourthPage(context);
   }
 }

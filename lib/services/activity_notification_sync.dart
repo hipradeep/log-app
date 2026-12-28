@@ -124,12 +124,14 @@ class ActivityNotificationSync {
 
     // 2. Identify all activities that are active (isActive == true)
     final activeActivities = _latestActivities.where((a) => a.isActive).toList();
+    final mutedActivityIds = await NotificationService.getMutedActivityIds();
 
     // 3. Build map of notifications that SHOULD be scheduled
     final Map<String, _TargetNotification> targetNotifications = {};
 
     for (final activity in activeActivities) {
-      if (activity.reminderEnabled == false) {
+      if (activity.reminderEnabled == false ||
+          mutedActivityIds.contains(activity.id)) {
         continue;
       }
 
@@ -139,54 +141,32 @@ class ActivityNotificationSync {
       }
 
       // --- Activity Main Scheduled Reminder ---
-      if (activity.scheduledTime != null && activity.scheduledTime!.isNotEmpty) {
-        // Parse main activity schedule time to compare hours/minutes
-        DateTime? mainParsedTime;
-        try {
-          mainParsedTime = NotificationService.parseTimeString(activity.scheduledTime!);
-        } catch (_) {}
+      // Checklist ('multiple') activities are reminded per subtask instead of a
+      // top-level activity reminder time.
+      if (activity.trackingType != 'multiple' &&
+          activity.scheduledTime != null &&
+          activity.scheduledTime!.isNotEmpty) {
+        final isCompleted = _isActivityCompletedToday(activity, today);
+        final uniqueId = 'activity_${activity.id}';
 
-        // Check if there is any subtask reminder scheduled at the exact same hour and minute
-        bool hasMatchingSubtaskTime = false;
-        if (activity.trackingType == 'multiple' && activity.subTaskTemplates.isNotEmpty && mainParsedTime != null) {
-          for (final template in activity.subTaskTemplates) {
-            final parts = template.split('|');
-            final timeStr = parts.length > 1 ? parts.last : null;
-            if (timeStr != null && timeStr.isNotEmpty) {
-              try {
-                final subParsedTime = NotificationService.parseTimeString(timeStr);
-                if (subParsedTime.hour == mainParsedTime.hour && subParsedTime.minute == mainParsedTime.minute) {
-                  hasMatchingSubtaskTime = true;
-                  break;
-                }
-              } catch (_) {}
-            }
-          }
+        DateTime? finalDateTime;
+        String? finalTimeString = activity.scheduledTime!;
+        // A snooze must not re-arm a reminder that is already done for today.
+        if (!isCompleted && cleanSnoozes.containsKey(uniqueId)) {
+          finalDateTime = DateTime.parse(cleanSnoozes[uniqueId]!);
+          finalTimeString = null;
         }
 
-        if (!hasMatchingSubtaskTime) {
-          final isCompleted = _isActivityCompletedToday(activity, today);
-          final uniqueId = 'activity_${activity.id}';
-
-          DateTime? finalDateTime;
-          String? finalTimeString = activity.scheduledTime!;
-          // A snooze must not re-arm a reminder that is already done for today.
-          if (!isCompleted && cleanSnoozes.containsKey(uniqueId)) {
-            finalDateTime = DateTime.parse(cleanSnoozes[uniqueId]!);
-            finalTimeString = null;
-          }
-
-          targetNotifications[uniqueId] = _TargetNotification(
-            uniqueId: uniqueId,
-            title: activity.name,
-            body: '',
-            timeString: finalTimeString,
-            dateTime: finalDateTime,
-            forceTomorrow: isCompleted,
-            activityId: activity.id,
-            symbol: activity.symbolValue ?? '',
-          );
-        }
+        targetNotifications[uniqueId] = _TargetNotification(
+          uniqueId: uniqueId,
+          title: activity.name,
+          body: '',
+          timeString: finalTimeString,
+          dateTime: finalDateTime,
+          forceTomorrow: isCompleted,
+          activityId: activity.id,
+          symbol: activity.symbolValue ?? '',
+        );
       }
 
       // --- Routine Subtasks Scheduled Reminders ---
@@ -296,11 +276,15 @@ class ActivityNotificationSync {
     }
 
     if (useNative) {
-      // Cancel legacy flutter_local_notifications alarms once so reminders
-      // are not delivered twice after switching to the native scheduler.
-      for (final oldId in previouslyScheduledSet) {
-        await NotificationService.cancelNotification(oldId.hashCode.toSigned(31));
-        await NotificationService.cancelNotification(oldId.hashCode.toSigned(31) & 0x7FFFFFFF);
+      // Cancel flutter_local_notifications alarms (stable + legacy hashCode)
+      // so FLN and native AlarmManager don't both fire for the same reminder.
+      final flnKeys = <String>{...previouslyScheduledSet, ...targetNotifications.keys};
+      for (final key in flnKeys) {
+        await NotificationService.cancelNotification(
+          NotificationService.notificationIdFor(key),
+        );
+        await NotificationService.cancelNotification(key.hashCode.toSigned(31));
+        await NotificationService.cancelNotification(key.hashCode.toSigned(31) & 0x7FFFFFFF);
       }
       await NotificationService.syncActivityReminders(nativeSchedules);
     }

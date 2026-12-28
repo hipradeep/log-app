@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import '../models/note_entity.dart';
 import '../models/check_in.dart';
@@ -250,7 +249,7 @@ class _MonthlyCalendarState extends State<MonthlyCalendar> {
             children: [
               Text(
                 dayNumber,
-                style: GoogleFonts.outfit(
+                style: TextStyle(fontFamily: 'Inter', 
                   fontSize: 13,
                   fontWeight: isSelected || isTodayDate ? FontWeight.bold : FontWeight.w500,
                   color: textColor,

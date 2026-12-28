@@ -8,12 +8,14 @@ import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/app_provider.dart';
 import '../widgets/edit_profile_sheet.dart';
+import '../widgets/notification_permission_dialogs.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/theme_controller.dart';
 import 'dashboard_screen.dart';
 import 'budget_screen.dart';
 import 'notes_screen.dart';
 import 'manage_notification_screen.dart';
+import 'notification_permission_screen.dart';
 import 'manage_budget_screen.dart';
 import 'manage_labels_screen.dart';
 import 'manage_quick_actions_screen.dart';
@@ -24,6 +26,8 @@ import 'fasting_screen.dart';
 import 'hour_log_screen.dart';
 import 'water_log_screen.dart';
 import 'theme_selection_screen.dart';
+import 'url_blocker_screen.dart';
+import 'dev_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -36,6 +40,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
   final Set<int> _initializedTabs = {0};
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  static bool _promptedThisSession = false;
   DateTime? _lastBackPressTime;
   late final SettingsController _settingsController;
   StreamSubscription<void>? _cacheResetSub;
@@ -78,43 +83,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkNotificationPermission());
   }
 
-  /// Asks for notification permission on the main page (once per install
-  /// until the user grants it or dismisses the prompt).
+  /// Shows the full-screen Get Notified prompt on the main page once per
+  /// app launch while notification permission is not granted.
   Future<void> _checkNotificationPermission() async {
-    if (!mounted) return;
+    if (!mounted || _promptedThisSession) return;
     if (await Permission.notification.isGranted) return;
-    if (await CacheService().getPermissionSkipped()) return;
     if (!mounted) return;
+    _promptedThisSession = true;
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Enable Notifications'),
-        content: const Text(
-          'Allow LOG to show reminders for your activities, water intake and focus sessions.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Not now'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              final status = await Permission.notification.request();
-              if (!status.isGranted && status.isPermanentlyDenied) {
-                await openAppSettings();
-              }
-            },
-            child: const Text('Enable'),
-          ),
-        ],
+    final shouldEnable = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        fullscreenDialog: true,
+        builder: (_) => const NotificationPermissionScreen(),
       ),
     );
 
-    if (!mounted) return;
-    if (!await Permission.notification.isGranted) {
-      await CacheService().savePermissionSkipped(true);
+    if (shouldEnable == true && mounted) {
+      final status = await Permission.notification.request();
+      if (!status.isGranted && status.isPermanentlyDenied && mounted) {
+        final openSettings = await showNotificationSettingsDialog(
+          context,
+          message:
+              'Notification permission is still disabled. Open system settings and allow notifications for LOG.',
+        );
+        if (openSettings) {
+          await openAppSettings();
+        }
+      }
     }
   }
 
@@ -442,6 +437,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           _buildDrawerDivider(context),
                           _buildDrawerItem(
                             context,
+                            icon: Icons.shield_outlined,
+                            title: 'App Blocker',
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const UrlBlockerScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildDrawerDivider(context),
+                          _buildDrawerItem(
+                            context,
                             icon: Icons.bolt_rounded,
                             title: 'Quick Actions',
                             onTap: () {
@@ -543,6 +553,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       _buildDrawerSectionCard(
                         context,
                         children: [
+                          _buildDrawerItem(
+                            context,
+                            icon: Icons.code_rounded,
+                            title: 'Dev',
+                            onTap: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const DevScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildDrawerDivider(context),
                           _buildDrawerItem(
                             context,
                             icon: Icons.bug_report_outlined,

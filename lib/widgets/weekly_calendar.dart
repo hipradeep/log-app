@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 
 class WeeklyCalendar extends StatelessWidget {
@@ -60,7 +59,7 @@ class WeeklyCalendar extends StatelessWidget {
                 children: [
                   Text(
                     _dayFormat.format(date).substring(0, 1),
-                    style: GoogleFonts.outfit(
+                    style: TextStyle(fontFamily: 'Inter', 
                       color: weekdayColor,
                       fontSize: 12,
                       fontWeight: isSelected || isToday ? FontWeight.w600 : FontWeight.w400,
@@ -88,7 +87,7 @@ class WeeklyCalendar extends StatelessWidget {
                     child: Center(
                       child: Text(
                         date.day.toString(),
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(fontFamily: 'Inter', 
                           color: dayTextColor,
                           fontSize: 14,
                           fontWeight: isSelected || isToday ? FontWeight.w600 : FontWeight.w400,

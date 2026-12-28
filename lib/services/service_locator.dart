@@ -6,6 +6,7 @@ import 'fasting_service.dart';
 import 'hour_log_service.dart';
 import 'notification_service.dart';
 import 'udhar_service.dart';
+import 'url_blocker_service.dart';
 import 'water_service.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -18,5 +19,6 @@ void setupLocator() {
   getIt.registerLazySingleton<HourLogService>(() => HourLogService());
   getIt.registerLazySingleton<NotificationService>(() => NotificationService());
   getIt.registerLazySingleton<UdharService>(() => UdharService());
+  getIt.registerLazySingleton<UrlBlockerService>(() => UrlBlockerService());
   getIt.registerLazySingleton<WaterService>(() => WaterService());
 }

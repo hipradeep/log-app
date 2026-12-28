@@ -319,6 +319,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: 'Inter',
       colorScheme: scheme,
       primaryColor: primary,
       scaffoldBackgroundColor: background,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -28,7 +27,8 @@ class AppTextStyles {
     double? height,
     double? letterSpacing,
   }) =>
-      GoogleFonts.inter(
+      TextStyle(
+        fontFamily: 'Inter',
         fontSize: size,
         fontWeight: weight,
         color: color,
@@ -111,10 +111,27 @@ class AppTextStyles {
         height: 1.3,
       );
 
-  static TextStyle _buttonLabel(Brightness b) => GoogleFonts.inter(
-        fontSize: 15,
+  static TextStyle _buttonLabel(Brightness b) => const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 14,
         fontWeight: FontWeight.w600,
         height: 1.2,
+      );
+
+  static TextStyle _onboardingHeadline(Brightness b) => _style(
+        size: 32,
+        weight: FontWeight.w700,
+        color: _heading(b),
+        height: 1.15,
+        letterSpacing: -0.6,
+      );
+
+  static TextStyle _onboardingBody(Brightness b) => _style(
+        size: 16,
+        weight: FontWeight.w400,
+        color: _heading(b),
+        height: 1.25,
+        letterSpacing: 0,
       );
   static Brightness get _activeBrightness =>
       AppColors.isDark ? Brightness.dark : Brightness.light;
@@ -161,13 +178,19 @@ class AppTextStyles {
         letterSpacing: 0.25,
       );
 
+  /// 32sp / 700 — Onboarding hero headline.
+  static TextStyle get onboardingHeadline =>
+      _onboardingHeadline(_activeBrightness);
+
+  /// 16sp / 400 — Onboarding supporting body copy.
+  static TextStyle get onboardingBody => _onboardingBody(_activeBrightness);
+
   /// Builds a centralized [TextTheme] for a given brightness.
   static TextTheme textTheme(Brightness brightness) {
-    final base = GoogleFonts.interTextTheme(
-      brightness == Brightness.dark
-          ? ThemeData.dark().textTheme
-          : ThemeData.light().textTheme,
-    );
+    final base = (brightness == Brightness.dark
+            ? ThemeData.dark().textTheme
+            : ThemeData.light().textTheme)
+        .apply(fontFamily: 'Inter');
     return base.copyWith(
       displayLarge: _display(brightness),
       displayMedium: _heading1(brightness),

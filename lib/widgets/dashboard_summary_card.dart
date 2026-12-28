@@ -218,23 +218,28 @@ class _DashboardSummaryRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  Icon(
+                    Icons.track_changes_rounded,
+                    color: AppTheme.primaryAccentColor(context),
+                    size: 16,
+                  ),
+                  const HGapXs(),
                   Text(
-                    'Daily Progress'.toUpperCase(),
+                    'Daily Progress',
                     style: AppTheme.bodySmall.copyWith(
-                      color: AppTheme.primaryAccentColor(context),
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.0,
-                      fontSize: 10,
+                      color: AppTheme.headingTextColor(context),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
                     ),
                   ),
                   const HGapXs(),
                   AnimatedRotation(
-                    turns: isExpanded ? 0.5 : 0.0,
+                    turns: isExpanded ? 0.25 : 0.0,
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      Icons.chevron_right_rounded,
                       color: AppTheme.primaryAccentColor(context),
-                      size: 14,
+                      size: 16,
                     ),
                   ),
                 ],

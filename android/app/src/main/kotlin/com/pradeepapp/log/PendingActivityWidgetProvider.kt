@@ -7,9 +7,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Build
+import android.util.Base64
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 
 class PendingActivityWidgetProvider : AppWidgetProvider() {
 
@@ -40,11 +43,13 @@ class PendingActivityWidgetProvider : AppWidgetProvider() {
         const val KEY_ACTIVITY_ID = "pending_activity_id"
         const val KEY_ACTIVITY_NAME = "pending_activity_name"
         const val KEY_ACTIVITY_SYMBOL = "pending_activity_symbol"
+        const val KEY_ACTIVITY_ICON_B64 = "pending_activity_icon_b64"
         const val KEY_ACTIVITY_TIME_LABEL = "pending_activity_time_label"
         const val KEY_PENDING_COUNT = "pending_count"
         const val KEY_NEXT_ID = "next_activity_id"
         const val KEY_NEXT_NAME = "next_activity_name"
         const val KEY_NEXT_SYMBOL = "next_activity_symbol"
+        const val KEY_NEXT_ICON_B64 = "next_activity_icon_b64"
         const val KEY_NEXT_TIME_LABEL = "next_time_label"
         const val KEY_NEXT_DUE_AT_MS = "next_due_at_ms"
         const val KEY_UPCOMING_COUNT = "upcoming_count"
@@ -95,6 +100,35 @@ class PendingActivityWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun bindSymbol(
+            context: Context,
+            views: RemoteViews,
+            symbol: String,
+            iconB64: String
+        ) {
+            if (iconB64.isNotEmpty()) {
+                try {
+                    val bytes = Base64.decode(iconB64, Base64.DEFAULT)
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap != null) {
+                        views.setImageViewBitmap(R.id.widget_activity_icon_img, bitmap)
+                        views.setInt(
+                            R.id.widget_activity_icon_img,
+                            "setColorFilter",
+                            ContextCompat.getColor(context, R.color.widget_title_color)
+                        )
+                        views.setViewVisibility(R.id.widget_activity_icon_img, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_activity_icon, View.GONE)
+                        return
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            views.setViewVisibility(R.id.widget_activity_icon_img, View.GONE)
+            views.setViewVisibility(R.id.widget_activity_icon, View.VISIBLE)
+            views.setTextViewText(R.id.widget_activity_icon, symbol.ifEmpty { "🎯" })
+        }
+
         private fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -104,12 +138,14 @@ class PendingActivityWidgetProvider : AppWidgetProvider() {
             val activityId = prefs.getString(KEY_ACTIVITY_ID, "") ?: ""
             val activityName = prefs.getString(KEY_ACTIVITY_NAME, "") ?: ""
             val activitySymbol = prefs.getString(KEY_ACTIVITY_SYMBOL, "") ?: ""
+            val activityIconB64 = prefs.getString(KEY_ACTIVITY_ICON_B64, "") ?: ""
             val activityTimeLabel = prefs.getString(KEY_ACTIVITY_TIME_LABEL, "") ?: ""
             val pendingCount = prefs.getInt(KEY_PENDING_COUNT, 0)
 
             val nextId = prefs.getString(KEY_NEXT_ID, "") ?: ""
             val nextName = prefs.getString(KEY_NEXT_NAME, "") ?: ""
             val nextSymbol = prefs.getString(KEY_NEXT_SYMBOL, "") ?: ""
+            val nextIconB64 = prefs.getString(KEY_NEXT_ICON_B64, "") ?: ""
             val nextTimeLabel = prefs.getString(KEY_NEXT_TIME_LABEL, "") ?: ""
             val nextDueAtMs = prefs.getLong(KEY_NEXT_DUE_AT_MS, 0L)
             val upcomingCount = prefs.getInt(KEY_UPCOMING_COUNT, 0)
@@ -119,20 +155,19 @@ class PendingActivityWidgetProvider : AppWidgetProvider() {
 
             var actionActivityId = ""
 
-            if (activityName.isNotEmpty() && pendingCount > 0) {
-                views.setTextViewText(R.id.widget_activity_icon, activitySymbol.ifEmpty { "🎯" })
-                views.setTextViewText(R.id.widget_title, activityName)
+            if (nextDueAtMs > nowMs && nextName.isNotEmpty()) {
+                // First priority: upcoming activity / subtask by earliest notification time.
+                bindSymbol(context, views, nextSymbol, nextIconB64)
+                views.setTextViewText(R.id.widget_title, nextName)
                 views.setTextViewText(
                     R.id.widget_time,
-                    activityTimeLabel.ifEmpty {
-                        if (pendingCount == 1) "1 pending" else "$pendingCount pending"
-                    }
+                    nextTimeLabel.ifEmpty { "Upcoming today" }
                 )
                 views.setViewVisibility(R.id.widget_check_btn, View.VISIBLE)
-                actionActivityId = activityId
+                actionActivityId = nextId
             } else if (nextDueAtMs > 0L && nowMs >= nextDueAtMs && nextName.isNotEmpty()) {
-                // Scheduled upcoming activity just became due while app was closed.
-                views.setTextViewText(R.id.widget_activity_icon, nextSymbol.ifEmpty { "🎯" })
+                // Scheduled upcoming activity / subtask just became due.
+                bindSymbol(context, views, nextSymbol, nextIconB64)
                 views.setTextViewText(R.id.widget_title, nextName)
                 views.setTextViewText(
                     R.id.widget_time,
@@ -143,16 +178,20 @@ class PendingActivityWidgetProvider : AppWidgetProvider() {
                 )
                 views.setViewVisibility(R.id.widget_check_btn, View.VISIBLE)
                 actionActivityId = nextId
-            } else if (nextDueAtMs > nowMs && nextName.isNotEmpty()) {
-                views.setTextViewText(R.id.widget_activity_icon, nextSymbol.ifEmpty { "🎯" })
-                views.setTextViewText(R.id.widget_title, nextName)
+            } else if (activityName.isNotEmpty() && pendingCount > 0) {
+                // Second priority: remaining pending activities.
+                bindSymbol(context, views, activitySymbol, activityIconB64)
+                views.setTextViewText(R.id.widget_title, activityName)
                 views.setTextViewText(
                     R.id.widget_time,
-                    nextTimeLabel.ifEmpty { "Upcoming today" }
+                    activityTimeLabel.ifEmpty {
+                        if (pendingCount == 1) "1 pending" else "$pendingCount pending"
+                    }
                 )
-                views.setViewVisibility(R.id.widget_check_btn, View.GONE)
+                views.setViewVisibility(R.id.widget_check_btn, View.VISIBLE)
+                actionActivityId = activityId
             } else {
-                views.setTextViewText(R.id.widget_activity_icon, "🎯")
+                bindSymbol(context, views, "🎯", "")
                 views.setTextViewText(R.id.widget_title, "All caught up!")
                 views.setTextViewText(R.id.widget_time, "Tap to open LOG")
                 views.setViewVisibility(R.id.widget_check_btn, View.GONE)

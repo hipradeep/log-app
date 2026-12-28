@@ -3,6 +3,7 @@ import '../models/activity.dart';
 import '../models/day_plan_item.dart';
 import '../screens/manage_labels_screen.dart';
 import '../core/theme/app_theme.dart';
+import 'app_spacers.dart';
 
 class ActivityChip extends StatefulWidget {
   final Activity activity;
@@ -192,17 +193,20 @@ class _ActivityChipState extends State<ActivityChip>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
           decoration: BoxDecoration(
             color: isSelected && !isSkipped
                 ? AppTheme.successColor.withValues(alpha: 0.15)
                 : typeColor.withValues(alpha: isCompleted || isSkipped ? 0.12 : 0.08),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadius.iconContainerRadius,
             border: Border.all(
               color: isSelected && !isSkipped
                   ? AppTheme.successColor.withValues(alpha: 0.4)
                   : v1Accent.withValues(alpha: isCompleted || isSkipped ? 0.35 : 0.2),
-              width: 1,
+              width: AppDimensions.borderWidth,
             ),
             boxShadow: [
               BoxShadow(
@@ -218,41 +222,42 @@ class _ActivityChipState extends State<ActivityChip>
             mainAxisSize: MainAxisSize.min,
             children: [
               leadingIcon,
-              const SizedBox(width: 8),
+              const HGapSm(),
               if (hasEmoji) ...[
                 HourLogLabelConfig.buildSymbol(
                   activity.symbolValue!,
                   size: 14,
                   color: v1Accent,
                 ),
-                const SizedBox(width: 4),
+                const HGapXs(),
               ],
               Text(
                 activity.name,
-                style: AppTheme.bodySmall.copyWith(
+                style: AppTextStyles.label.copyWith(
                   color: isSkipped
                       ? AppTheme.warningColor.withValues(alpha: 0.9)
                       : (isSelected || isCompleted
                           ? AppTheme.successColor.withValues(alpha: 0.9)
-                          : Theme.of(context).textTheme.bodyLarge?.color),
+                          : AppTheme.textPrimaryColor(context)),
                   fontWeight: FontWeight.w600,
-                  fontSize: 11,
                   decoration: isSkipped ? TextDecoration.lineThrough : null,
                 ),
               ),
               if (isMultiple && !isSkipped) ...[
-                const SizedBox(width: 6),
+                const HGapXs(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.compactBadgeVertical,
+                  ),
                   decoration: BoxDecoration(
                     color: v1Accent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: AppRadius.pillRadius,
                   ),
                   child: Text(
                     '$todayCount/$targetCount',
-                    style: TextStyle(
+                    style: AppTextStyles.micro.copyWith(
                       color: v1Accent,
-                      fontSize: 9,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -278,7 +283,7 @@ class _ActivityChipState extends State<ActivityChip>
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
-        height: 62,
+        height: 54,
         decoration: BoxDecoration(
           color: isSelected && !isSkipped
               ? AppTheme.successColor.withValues(alpha: isDark ? 0.22 : 0.14)
@@ -287,20 +292,25 @@ class _ActivityChipState extends State<ActivityChip>
                       ? (isCompleted || isSkipped ? 0.18 : 0.13)
                       : (isCompleted || isSkipped ? 0.12 : 0.085),
                 ),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadius.iconContainerRadius,
           border: Border.all(
             color: isSelected && !isSkipped
                 ? AppTheme.successColor.withValues(alpha: 0.45)
                 : (isCompleted || isSkipped
                     ? accentColor.withValues(alpha: 0.28)
                     : Colors.transparent),
-            width: 1,
+            width: AppDimensions.borderWidth,
           ),
         ),
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
               child: Center(
                 child: Row(
                   children: [
@@ -314,59 +324,31 @@ class _ActivityChipState extends State<ActivityChip>
                       )
                     else
                       leadingIcon,
-                    const SizedBox(width: 10),
+                    const HGapSm(),
                     Expanded(
                       child: Text(
                         activity.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.bodySmall.copyWith(
+                        style: AppTextStyles.label.copyWith(
                           color: isSkipped
                               ? AppTheme.warningColor.withValues(alpha: 0.9)
                               : (isSelected || isCompleted
                                   ? AppTheme.successColor.withValues(alpha: 0.95)
                                   : AppTheme.textPrimaryColor(context)),
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12.5,
                           height: 1.15,
                           decoration:
                               isSkipped ? TextDecoration.lineThrough : null,
                         ),
                       ),
                     ),
-                    if (isMultiple && !isSkipped) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: accentColor.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '$todayCount/$targetCount',
-                          style: TextStyle(
-                            color: accentColor,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ] else if (hasEmoji && isCompleted && !isSkipped) ...[
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: AppTheme.successColor,
-                        size: 16,
-                      ),
-                    ],
                   ],
                 ),
               ),
             ),
             Positioned(
-              right: 8,
-              bottom: 4,
+              right: AppSpacing.sm,
+              bottom: AppSpacing.xs,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -379,23 +361,43 @@ class _ActivityChipState extends State<ActivityChip>
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const HGapXs(),
                   ],
-                  const Icon(
+                  Icon(
                     Icons.star_rounded,
-                    size: 11,
-                    color: Colors.amber,
+                    size: AppDimensions.iconXs,
+                    color: AppColors.rewardColor,
                   ),
                   const SizedBox(width: 2),
                   Text(
                     '${activity.points}',
-                    style: AppTheme.bodySmall.copyWith(
-                      fontSize: 9.5,
+                    style: AppTextStyles.micro.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppTheme.textSecondaryColor(context),
                       height: 1.0,
                     ),
                   ),
+                  if (isMultiple && !isSkipped) ...[
+                    const HGapXs(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.16),
+                        borderRadius: AppRadius.pillRadius,
+                      ),
+                      child: Text(
+                        '$todayCount/$targetCount',
+                        style: AppTextStyles.micro.copyWith(
+                          color: accentColor,
+                          fontWeight: FontWeight.bold,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

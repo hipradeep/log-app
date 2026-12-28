@@ -313,16 +313,84 @@ class NotificationService {
     }
   }
 
+  /// Returns the set of activity IDs muted locally on this device.
+  static Future<Set<String>> getMutedActivityIds() async {
+    try {
+      return await CacheService().getMutedActivityIds();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Whether reminders for [activityId] are enabled locally on this device.
+  static Future<bool> isActivityReminderEnabledLocally(
+    String activityId,
+  ) async {
+    final muted = await getMutedActivityIds();
+    return !muted.contains(activityId);
+  }
+
+  /// Stores the per-activity reminder override locally on this device.
+  static Future<void> setActivityReminderEnabledLocally(
+    String activityId,
+    bool enabled,
+  ) async {
+    try {
+      final muted = (await CacheService().getMutedActivityIds()).toSet();
+      if (enabled) {
+        muted.remove(activityId);
+      } else {
+        muted.add(activityId);
+      }
+      await CacheService().setMutedActivityIds(muted);
+    } catch (e, s) {
+      debugPrint(
+        'NotificationService setActivityReminderEnabledLocally error: $e\n$s',
+      );
+    }
+  }
+
+  /// Whether the user has enabled notifications inside the app (local setting).
+  static Future<bool> isAppNotificationsEnabled() async {
+    try {
+      return await CacheService().getAppNotificationsEnabled();
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Persists the in-app master notification toggle and cancels pending
+  /// notifications immediately when turned off.
+  static Future<void> setAppNotificationsEnabled(bool enabled) async {
+    try {
+      await CacheService().setAppNotificationsEnabled(enabled);
+      if (!enabled) {
+        await cancelAllNotifications();
+      }
+    } catch (e, s) {
+      debugPrint(
+        'NotificationService setAppNotificationsEnabled error: $e\n$s',
+      );
+    }
+  }
+
   /// Whether the OS currently allows this app to post notifications.
-  static Future<bool> areNotificationsEnabled() async {
+  static Future<bool> isOsNotificationsEnabled() async {
     try {
       final androidImpl = _androidImpl;
       if (androidImpl == null) return true;
       return await androidImpl.areNotificationsEnabled() ?? true;
     } catch (e, s) {
-      debugPrint('NotificationService areNotificationsEnabled error: $e\n$s');
+      debugPrint('NotificationService isOsNotificationsEnabled error: $e\n$s');
       return true;
     }
+  }
+
+  /// Whether both OS notification permission and the in-app toggle are enabled.
+  static Future<bool> areNotificationsEnabled() async {
+    final osEnabled = await isOsNotificationsEnabled();
+    if (!osEnabled) return false;
+    return isAppNotificationsEnabled();
   }
 
   /// Stable, collision-resistant 31-bit notification id derived from [key].
@@ -375,6 +443,7 @@ class NotificationService {
     bool skipPermissionCheck = false,
   }) async {
     try {
+      if (!(await isAppNotificationsEnabled())) return;
       if (!skipPermissionCheck) {
         await requestPermissions();
       }
@@ -441,6 +510,7 @@ class NotificationService {
     bool skipPermissionCheck = false,
   }) async {
     try {
+      if (!(await isAppNotificationsEnabled())) return;
       if (!skipPermissionCheck) {
         await requestPermissions();
       }
@@ -490,6 +560,7 @@ class NotificationService {
     required String body,
   }) async {
     try {
+      if (!(await isAppNotificationsEnabled())) return;
       await requestPermissions();
 
       await _notificationsPlugin.show(
@@ -526,6 +597,7 @@ class NotificationService {
     required String body,
   }) async {
     try {
+      if (!(await isAppNotificationsEnabled())) return;
       await _notificationsPlugin.show(
         id,
         title,

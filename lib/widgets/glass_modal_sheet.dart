@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
+import 'sheet_header.dart';
 
 class GlassModalSheet extends StatelessWidget {
   final String title;
   final String? subtitle;
   final List<Widget> children;
   final bool isScrollable;
+  final String? headerIllustrationAsset;
+  final Widget? leadingIcon;
 
   const GlassModalSheet({
     super.key,
@@ -14,6 +17,8 @@ class GlassModalSheet extends StatelessWidget {
     this.subtitle,
     required this.children,
     this.isScrollable = false,
+    this.headerIllustrationAsset,
+    this.leadingIcon,
   });
 
   @override
@@ -38,64 +43,11 @@ class GlassModalSheet extends StatelessWidget {
           ),
         ),
         const VGapLg(),
-        // Header (Title, Subtitle, Close Button)
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenHorizontal,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.heading2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null) ...[
-                      const VGapXs(),
-                      Text(
-                        subtitle!,
-                        style: AppTextStyles.bodyRegular.copyWith(
-                          color: AppTheme.textSecondaryColor(context),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const HGapMd(),
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryContainerColor(context),
-                  shape: BoxShape.circle,
-                ),
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: AppTheme.primaryAccentColor(context),
-                    size: 20,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const VGapLg(),
-        Divider(
-          color: AppTheme.dividerColor,
-          height: 1,
-          thickness: AppDimensions.borderWidth,
-          indent: AppSpacing.screenHorizontal,
-          endIndent: AppSpacing.screenHorizontal,
+        // Header (Title, Subtitle, Close Button, Divider)
+        SheetHeader(
+          title: title,
+          subtitle: subtitle,
+          leading: leadingIcon,
         ),
         const VGapMd(),
         if (isScrollable)

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
@@ -415,7 +414,7 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       DateTime.now().day.toString(),
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(fontFamily: 'Inter', 
                         color: AppTheme.primaryAccentColor(context),
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -449,7 +448,7 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                             child: Center(
                               child: Text(
                                 WeeklyHeader.weekdays[index],
-                                style: GoogleFonts.outfit(
+                                style: TextStyle(fontFamily: 'Inter', 
                                   color: isSelectedWeekDay
                                       ? AppTheme.primaryAccentColor(context)
                                       : AppTheme.textSecondaryColor(context).withValues(alpha: 0.5),
@@ -527,7 +526,7 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                           children: [
                             Text(
                               DateFormat('d MMMM').format(controller.selectedDate),
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(fontFamily: 'Inter', 
                                 color: AppTheme.textPrimaryColor(context),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
@@ -542,7 +541,7 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                             const SizedBox(width: 2),
                             Text(
                               '${controller.getStarsForDate(controller.selectedDate).toInt()}/${controller.getMaxStarsForDate(controller.selectedDate).toInt()}',
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(fontFamily: 'Inter', 
                                 color: Colors.amber[300],
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
@@ -569,7 +568,7 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                             const SizedBox(width: 3),
                             Text(
                               '${controller.getTotalDiamondsForHistory()}',
-                              style: GoogleFonts.outfit(
+                              style: TextStyle(fontFamily: 'Inter', 
                                 color: AppTheme.isDarkMode(context) ? const Color(0xFF22D3EE) : const Color(0xFF0891B2),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
@@ -713,7 +712,7 @@ class _CalendarSchedulerScreenState extends State<CalendarSchedulerScreen> {
                       const VGapSm(),
                       Text(
                         'No Scheduled Tasks',
-                        style: GoogleFonts.outfit(
+                        style: TextStyle(fontFamily: 'Inter', 
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.textPrimaryColor(context),
@@ -1097,7 +1096,7 @@ class DateCell extends StatelessWidget {
                 )
               : Text(
                   date.day.toString(),
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(fontFamily: 'Inter', 
                     color: isSelected
                         ? Colors.white
                         : (isToday ? AppTheme.primaryAccentColor(context) : AppTheme.textPrimaryColor(context)),
@@ -1119,7 +1118,7 @@ class DateCell extends StatelessWidget {
                 const SizedBox(width: 1),
                 Text(
                   stars.toInt().toString(),
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(fontFamily: 'Inter', 
                     color: isSelected ? Colors.white.withValues(alpha: 0.9) : Colors.amber[300],
                     fontSize: 8,
                     fontWeight: FontWeight.bold,
@@ -1235,7 +1234,7 @@ class TimelineGridBackground extends StatelessWidget {
                         padding: const EdgeInsets.only(right: 12),
                         child: Text(
                           _formatHour(slot.startHour),
-                          style: GoogleFonts.outfit(
+                          style: TextStyle(fontFamily: 'Inter', 
                             color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.4),
                             fontSize: 10,
                             fontWeight: FontWeight.w500,
@@ -1340,7 +1339,7 @@ class _CurrentTimeLineIndicatorState extends State<CurrentTimeLineIndicator> {
                 ),
                 child: Text(
                   _timeFormat.format(_now),
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(fontFamily: 'Inter', 
                     color: AppTheme.errorColor,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,

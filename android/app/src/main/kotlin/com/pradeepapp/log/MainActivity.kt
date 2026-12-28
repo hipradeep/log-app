@@ -1,22 +1,33 @@
 package com.pradeepapp.log
 
+import android.app.Activity
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private var homeWidgetChannel: MethodChannel? = null
     private var initialWidgetAction: Map<String, String>? = null
     private var activityReminderChannel: MethodChannel? = null
     private var initialActivityReminderId: String? = null
+    private var pendingVpnPermissionResult: MethodChannel.Result? = null
+    private var urlBlockerEventSink: EventChannel.EventSink? = null
+    private val appsQueryExecutor = Executors.newSingleThreadExecutor()
+    private val mainUiHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -35,11 +46,13 @@ class MainActivity : FlutterActivity() {
                         val id = call.argument<String>("id") ?: ""
                         val name = call.argument<String>("name") ?: ""
                         val symbol = call.argument<String>("symbol") ?: ""
+                        val iconBase64 = call.argument<String>("iconBase64") ?: ""
                         val activityTimeLabel = call.argument<String>("activityTimeLabel") ?: ""
                         val pendingCount = call.argument<Int>("pendingCount") ?: 0
                         val nextId = call.argument<String>("nextId") ?: ""
                         val nextName = call.argument<String>("nextName") ?: ""
                         val nextSymbol = call.argument<String>("nextSymbol") ?: ""
+                        val nextIconBase64 = call.argument<String>("nextIconBase64") ?: ""
                         val nextTimeLabel = call.argument<String>("nextTimeLabel") ?: ""
                         val nextDueAtMs = call.argument<Number>("nextDueAtMs")?.toLong() ?: 0L
                         val upcomingCount = call.argument<Int>("upcomingCount") ?: 0
@@ -50,11 +63,13 @@ class MainActivity : FlutterActivity() {
                             .putString(PendingActivityWidgetProvider.KEY_ACTIVITY_ID, id)
                             .putString(PendingActivityWidgetProvider.KEY_ACTIVITY_NAME, name)
                             .putString(PendingActivityWidgetProvider.KEY_ACTIVITY_SYMBOL, symbol)
+                            .putString(PendingActivityWidgetProvider.KEY_ACTIVITY_ICON_B64, iconBase64)
                             .putString(PendingActivityWidgetProvider.KEY_ACTIVITY_TIME_LABEL, activityTimeLabel)
                             .putInt(PendingActivityWidgetProvider.KEY_PENDING_COUNT, pendingCount)
                             .putString(PendingActivityWidgetProvider.KEY_NEXT_ID, nextId)
                             .putString(PendingActivityWidgetProvider.KEY_NEXT_NAME, nextName)
                             .putString(PendingActivityWidgetProvider.KEY_NEXT_SYMBOL, nextSymbol)
+                            .putString(PendingActivityWidgetProvider.KEY_NEXT_ICON_B64, nextIconBase64)
                             .putString(PendingActivityWidgetProvider.KEY_NEXT_TIME_LABEL, nextTimeLabel)
                             .putLong(PendingActivityWidgetProvider.KEY_NEXT_DUE_AT_MS, nextDueAtMs)
                             .putInt(PendingActivityWidgetProvider.KEY_UPCOMING_COUNT, upcomingCount)
@@ -179,6 +194,135 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            URL_BLOCKER_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getStatus" -> {
+                    result.success(BlockerManager.getStatusMap(applicationContext))
+                }
+                "requestVpnPermission" -> {
+                    val prepareIntent = VpnService.prepare(this)
+                    if (prepareIntent == null) {
+                        result.success(true)
+                    } else {
+                        pendingVpnPermissionResult?.success(false)
+                        pendingVpnPermissionResult = result
+                        startActivityForResult(prepareIntent, REQUEST_CODE_VPN_PERMISSION)
+                    }
+                }
+                "openAccessibilitySettings" -> {
+                    val i = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(i)
+                    result.success(true)
+                }
+                "openAppInfoSettings" -> {
+                    val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", packageName, null)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(i)
+                    result.success(true)
+                }
+                "requestIgnoreBatteryOptimizations" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                        !BlockerManager.isBatteryOptimizationIgnored(applicationContext)
+                    ) {
+                        try {
+                            val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = Uri.fromParts("package", packageName, null)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(i)
+                        } catch (_: Exception) {
+                            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(fallback)
+                        }
+                    }
+                    result.success(true)
+                }
+                "setMasterEnabled" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    BlockerPrefs.setMasterEnabled(applicationContext, enabled)
+                    BlockerManager.syncRuntimeState(applicationContext)
+                    result.success(BlockerManager.getStatusMap(applicationContext))
+                }
+                "setFocusOnlyMode" -> {
+                    val focusOnly = call.argument<Boolean>("focusOnly") ?: true
+                    BlockerPrefs.setFocusOnlyMode(applicationContext, focusOnly)
+                    BlockerManager.syncRuntimeState(applicationContext)
+                    result.success(BlockerManager.getStatusMap(applicationContext))
+                }
+                "setStrictDoH" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: true
+                    BlockerPrefs.setStrictDoH(applicationContext, enabled)
+                    BlockerManager.reloadRules(applicationContext)
+                    result.success(BlockerManager.getStatusMap(applicationContext))
+                }
+                "setFocusSessionActive" -> {
+                    val active = call.argument<Boolean>("active") ?: false
+                    val endTimeMs = call.argument<Number>("endTimeMs")?.toLong() ?: 0L
+                    BlockerPrefs.setFocusSessionActive(applicationContext, active, endTimeMs)
+                    if (active && endTimeMs > System.currentTimeMillis()) {
+                        BlockerManager.scheduleFocusEndAlarm(applicationContext, endTimeMs)
+                    } else {
+                        BlockerManager.cancelFocusEndAlarm(applicationContext)
+                    }
+                    BlockerManager.syncRuntimeState(applicationContext)
+                    result.success(true)
+                }
+                "syncRules" -> {
+                    val domains = call.argument<List<String>>("domains")?.toSet() ?: emptySet()
+                    val keywords = call.argument<List<String>>("keywords")?.toSet() ?: emptySet()
+                    val packages = call.argument<List<String>>("packages")?.toSet() ?: emptySet()
+                    BlockerPrefs.saveRules(applicationContext, domains, keywords, packages)
+                    BlockerManager.reloadRules(applicationContext)
+                    result.success(true)
+                }
+                "getInstalledApps" -> {
+                    appsQueryExecutor.execute {
+                        val apps = BlockerManager.getInstalledLaunchableApps(applicationContext)
+                        mainUiHandler.post { result.success(apps) }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            URL_BLOCKER_EVENTS_CHANNEL
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                urlBlockerEventSink = events
+                BlockerManager.eventEmitter = { payload ->
+                    urlBlockerEventSink?.success(payload)
+                }
+            }
+
+            override fun onCancel(arguments: Any?) {
+                urlBlockerEventSink = null
+                BlockerManager.eventEmitter = null
+            }
+        })
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CODE_VPN_PERMISSION) {
+            val granted = resultCode == Activity.RESULT_OK
+            pendingVpnPermissionResult?.success(granted)
+            pendingVpnPermissionResult = null
+            if (granted) {
+                BlockerManager.syncRuntimeState(applicationContext)
+            }
+        }
     }
 
     private fun hasUsageStatsPermission(): Boolean {
@@ -244,11 +388,17 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         timerMethodChannel = null
+        urlBlockerEventSink = null
+        BlockerManager.eventEmitter = null
+        appsQueryExecutor.shutdownNow()
         super.onDestroy()
     }
 
     companion object {
         private const val TIMER_CHANNEL = "com.pradeepapp.log/timer_notification"
+        private const val URL_BLOCKER_CHANNEL = "com.pradeepapp.log/url_blocker"
+        private const val URL_BLOCKER_EVENTS_CHANNEL = "com.pradeepapp.log/url_blocker_events"
+        private const val REQUEST_CODE_VPN_PERMISSION = 9102
         private var timerMethodChannel: MethodChannel? = null
 
         fun sendTimerActionToFlutter(action: String, remainingSeconds: Int = 0) {

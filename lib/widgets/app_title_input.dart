@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
 
@@ -55,7 +54,7 @@ class AppTitleInput extends StatelessWidget {
           controller: controller,
           focusNode: focusNode,
           autofocus: false,
-          style: GoogleFonts.outfit(
+          style: TextStyle(fontFamily: 'Inter', 
             color: AppTheme.textPrimaryColor(context),
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -72,7 +71,7 @@ class AppTitleInput extends StatelessWidget {
           },
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: GoogleFonts.outfit(
+            hintStyle: TextStyle(fontFamily: 'Inter', 
               color: AppTheme.hintColor(context),
               fontSize: 20,
               fontWeight: FontWeight.w500,

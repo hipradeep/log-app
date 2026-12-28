@@ -7,6 +7,7 @@ import '../services/budget_service.dart';
 import 'transaction_detail_screen.dart';
 import '../widgets/category_breakdown_sheet.dart';
 import '../widgets/transaction_filter_sheet.dart';
+import '../widgets/notification_permission_dialogs.dart';
 
 class AddBudgetScreen extends StatefulWidget {
   final Budget? existingBudget;
@@ -544,24 +545,9 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
           if (!isCompleted)
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: FilledButton(
+              child: AppBarFilledButton(
+                label: 'Save',
                 onPressed: _saveBudget,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primaryAccentColor(context),
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                  minimumSize: const Size(0, 34),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.xs,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.pillRadius,
-                  ),
-                  textStyle: AppTextStyles.label.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                child: const Text('Save'),
               ),
             ),
           if (isEditing) ...[
@@ -1169,6 +1155,14 @@ class _AddBudgetScreenState extends State<AddBudgetScreen> {
                               },
                             );
                             if (picked != null) {
+                              if (!context.mounted) return;
+                              final allowed = await ensureNotificationPermissionForEnable(
+                                context,
+                                reason:
+                                    'Budget reminder permission is disabled. Open system settings and allow notifications for LOG before setting a budget reminder.',
+                              );
+                              if (!allowed) return;
+                              if (!mounted) return;
                               setState(() => _scheduledTime = picked);
                             }
                           },

@@ -90,6 +90,12 @@ class _WaterLogSheetState extends State<WaterLogSheet> {
         return GlassModalSheet(
           title: 'Log Water Intake',
           subtitle: 'Add to your daily hydration progress',
+          headerIllustrationAsset: 'assets/images/water_sheet_illustration.png',
+          leadingIcon: Icon(
+            Icons.water_drop_rounded,
+            color: Colors.blue.shade400,
+            size: AppDimensions.iconMd,
+          ),
           children: [
             _SheetProgressRing(
               progress: progress,

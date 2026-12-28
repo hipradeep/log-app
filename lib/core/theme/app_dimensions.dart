@@ -12,14 +12,14 @@ class AppDimensions {
   /// Minimum accessible touch target.
   static const double minTouchTarget = 48.0;
 
-  /// Primary button height (doc: 48-52dp).
-  static const double primaryButtonHeight = 52.0;
+  /// Primary button height.
+  static const double primaryButtonHeight = 44.0;
 
-  /// Secondary button height (doc: 44-48dp).
-  static const double secondaryButtonHeight = 48.0;
+  /// Secondary button height.
+  static const double secondaryButtonHeight = 44.0;
 
-  /// Compact pill action button height.
-  static const double compactButtonHeight = 44.0;
+  /// Compact pill action button height in app bars (e.g. Save).
+  static const double appBarActionHeight = 34.0;
 
   /// Input field height (doc: 52-56dp).
   static const double inputHeight = 56.0;

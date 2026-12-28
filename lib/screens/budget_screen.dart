@@ -365,7 +365,15 @@ class _BudgetScreenState extends State<BudgetScreen>
 
   Widget _buildBudgetChips(List<Budget> budgets, BudgetController controller) {
     final selectedId = controller.selectedBudgetId;
+    final lastUsedId = controller.lastUsedBudgetId;
     final activeBudgets = budgets.where((b) => b.isActive && !b.isPeriodOver).toList();
+    if (lastUsedId != null) {
+      final lastUsedIndex = activeBudgets.indexWhere((b) => b.id == lastUsedId);
+      if (lastUsedIndex > 0) {
+        final lastUsed = activeBudgets.removeAt(lastUsedIndex);
+        activeBudgets.insert(0, lastUsed);
+      }
+    }
     final inactiveBudgets = budgets.where((b) => !b.isActive || b.isPeriodOver).toList()
       ..sort((a, b) {
         final aDate = a.createdAt ?? a.endDate ?? a.startDate ?? DateTime.fromMillisecondsSinceEpoch(0);

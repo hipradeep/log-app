@@ -28,8 +28,8 @@ class AppColors {
   static const Color lightPrimaryDark = Color(0xFF7028D9);
   static const Color lightPrimaryLight = Color(0xFFF0E7FF);
   static const Color lightPrimaryBorder = Color(0xFFE5D8FF);
-  static const Color lightHeading = Color(0xFF17152F);
-  static const Color lightText = Color(0xFF25243A);
+  static const Color lightHeading = Color(0xD917152F);
+  static const Color lightText = Color(0xD925243A);
   static const Color lightSecondaryText = Color(0xFF73738A);
   static const Color lightDisabledText = Color(0xFFB2B0C1);
   static const Color lightDivider = Color(0xFFEAE7F2);
@@ -47,8 +47,8 @@ class AppColors {
   static const Color darkPrimaryDark = Color(0xFF8750E8);
   static const Color darkPrimaryLight = Color(0xFF32264D);
   static const Color darkPrimaryBorder = Color(0xFF44365F);
-  static const Color darkHeading = Color(0xFFF4F2FF);
-  static const Color darkText = Color(0xFFD3D5E2);
+  static const Color darkHeading = Color(0xB3F4F2FF);
+  static const Color darkText = Color(0xB3D3D5E2);
   static const Color darkSecondaryText = Color(0xFF9298AD);
   static const Color darkDisabledText = Color(0xFF626A80);
   static const Color darkDivider = Color(0xFF30364B);

@@ -6,11 +6,9 @@ import '../services/cache_service.dart';
 import '../services/hour_log_service.dart';
 import '../services/service_locator.dart';
 import '../core/theme/app_theme.dart';
-import 'app_action_buttons.dart';
 import 'app_spacers.dart';
-import 'app_title_input.dart';
 import 'app_toast.dart';
-import 'duration_preset_selector.dart';
+import 'sheet_header.dart';
 import 'wheel_time_picker_sheet.dart';
 
 /// Modal sheet used to create or edit a manual / app usage [HourLogEntry].
@@ -44,9 +42,6 @@ class LogHoursSheet extends StatefulWidget {
 class _LogHoursSheetState extends State<LogHoursSheet> {
   static final DateFormat _timeFormat = DateFormat('h:mm a');
 
-  static const List<int> _presetMinutes =
-      DurationPresetSelector.defaultPresetMinutes;
-
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
 
@@ -57,7 +52,6 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
   Map<String, int> _labelCounts = const {};
   List<HourLogLabelConfig> _managedLabels = const [];
   bool _showCustomInput = false;
-  bool _showCustomTimeRange = false;
   bool _saving = false;
   bool _deleting = false;
 
@@ -161,10 +155,6 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
         (p) => p.label.toLowerCase() == initialText.trim().toLowerCase(),
       );
       _showCustomInput = !matchesPreset;
-    }
-    if (entry != null) {
-      final mins = _endTime.difference(_startTime).inMinutes;
-      _showCustomTimeRange = !_presetMinutes.contains(mins);
     }
   }
 
@@ -364,63 +354,45 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
   }
 
   Widget _buildHeader() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _isEditing ? 'Edit Hours' : 'Log Hours',
-                style: AppTheme.headingMedium.copyWith(fontSize: 20),
-              ),
-              const VGapXs(),
-              Text(
-                'Track time across activities, apps or focus',
-                style: AppTheme.bodyMedium.copyWith(
-                  color: AppTheme.textSecondaryColor(context),
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.subtleFillColor(context),
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.borderColor(context)),
-          ),
-          child: IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(
-              Icons.close_rounded,
-              color: AppTheme.textSecondaryColor(context),
-              size: 20,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSectionTitle(String text) {
-    return Text(
-      text,
-      style: AppTheme.headingSmall.copyWith(
-        color: AppTheme.textSecondaryColor(context),
-        fontSize: 15,
+    return SheetHeader(
+      title: _isEditing ? 'Edit Hours' : 'Log Hours',
+      subtitle: 'Track time across activities or focus.',
+      padding: EdgeInsets.zero,
+      leading: Icon(
+        Icons.schedule_rounded,
+        color: AppColors.primaryAccentColor(context),
+        size: 28,
       ),
     );
   }
 
+  Widget _buildSectionTitle(
+    String text, {
+    required IconData icon,
+    Widget? trailing,
+  }) {
+    return AppComponents.sectionHeader(
+      context,
+      title: text,
+      icon: icon,
+      trailing: trailing,
+    );
+  }
+
   Widget _buildLabelInput() {
-    return AppTitleInput(
+    return AppComponents.textField(
+      context,
       controller: _labelController,
-      label: _isAppUsage ? 'App Name' : 'Activity',
       hintText: _isAppUsage ? 'e.g. YouTube' : 'e.g. Study',
-      icon: _isAppUsage ? Icons.smartphone_rounded : Icons.edit_note_rounded,
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
+      minLines: 2,
+      maxLines: 4,
+      prefixIcon: Icon(
+        _isAppUsage ? Icons.smartphone_rounded : Icons.edit_note_rounded,
+        color: AppColors.primaryAccentColor(context),
+        size: AppDimensions.iconSm,
+      ),
     );
   }
 
@@ -524,23 +496,25 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
+    final primaryAccent = AppColors.primaryAccentColor(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: ShapeDecoration(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
           color: isSelected
-              ? color.withValues(alpha: 0.16)
-              : AppTheme.subtleFillColor(context),
-          shape: BeveledRectangleBorder(
-            borderRadius: BorderRadius.circular(7),
-            side: isSelected
-                ? BorderSide(
-                    color: color.withValues(alpha: 0.35),
-                    width: 1,
-                  )
-                : BorderSide.none,
+              ? AppColors.primaryContainerColor(context)
+              : AppColors.surfaceSecondary(context),
+          borderRadius: AppRadius.inputRadius,
+          border: Border.all(
+            color: isSelected
+                ? primaryAccent
+                : AppColors.primaryBorderColor(context),
+            width: AppDimensions.borderWidth,
           ),
         ),
         child: Row(
@@ -550,11 +524,10 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
             const HGapXs(),
             Text(
               label,
-              style: AppTheme.bodyMedium.copyWith(
+              style: AppTextStyles.label.copyWith(
                 color: isSelected
-                    ? AppTheme.textPrimaryColor(context)
-                    : AppTheme.textSecondaryColor(context),
-                fontSize: 13,
+                    ? AppColors.headingTextColor(context)
+                    : AppColors.textSecondaryColor(context),
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
@@ -794,179 +767,303 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
   }
 
   Widget _buildDurationPresets() {
-    return DurationPresetSelector(
-      selectedMinutes: _duration.inMinutes,
-      showCustomButton: true,
-      isCustomSelected: _showCustomTimeRange,
-      onCustomTap: () =>
-          setState(() => _showCustomTimeRange = !_showCustomTimeRange),
-      onSelected: (minutes) {
-        setState(() => _showCustomTimeRange = false);
-        _applyPreset(minutes);
-      },
+    const quickPickMinutes = [5, 10, 15, 30, 60];
+    final selectedMinutes = _duration.inMinutes;
+    final primaryAccent = AppColors.primaryAccentColor(context);
+    final borderColor = AppColors.primaryBorderColor(context);
+
+    return Row(
+      children: [
+        for (int i = 0; i < quickPickMinutes.length; i++) ...[
+          if (i > 0) const HGapSm(),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final minutes = quickPickMinutes[i];
+                final isSelected = selectedMinutes == minutes;
+                final label = minutes < 60 ? '${minutes}m' : '${minutes ~/ 60}h';
+                return GestureDetector(
+                  onTap: () => _applyPreset(minutes),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? primaryAccent
+                          : AppColors.surfaceSecondary(context),
+                      borderRadius: AppRadius.pillRadius,
+                      border: Border.all(
+                        color: isSelected ? primaryAccent : borderColor,
+                        width: AppDimensions.borderWidth,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isSelected) ...[
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                          const HGapXs(),
+                        ],
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.label.copyWith(
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : AppColors.textPrimaryColor(context),
+                              fontWeight:
+                                  isSelected ? FontWeight.w700 : FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ],
     );
   }
 
   Widget _buildTimeRange() {
+    final primaryAccent = AppColors.primaryAccentColor(context);
+    final borderColor = AppColors.primaryBorderColor(context);
+
+    Widget buildTimeCard({
+      required String label,
+      required DateTime time,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Material(
+          color: AppColors.surfaceSecondary(context),
+          borderRadius: AppRadius.inputRadius,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppRadius.inputRadius,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: AppRadius.inputRadius,
+                border: Border.all(
+                  color: borderColor,
+                  width: AppDimensions.borderWidth,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.textSecondaryColor(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _timeFormat.format(time),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.headingTextColor(context),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.edit_rounded,
+                        size: 13,
+                        color: AppColors.textSecondaryColor(context),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget connectorDot() {
+      return Container(
+        width: 5,
+        height: 5,
+        decoration: BoxDecoration(
+          color: primaryAccent,
+          shape: BoxShape.circle,
+        ),
+      );
+    }
+
     return Row(
       children: [
-        Expanded(
-          child: TextButton(
-            onPressed: _pickStart,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              alignment: Alignment.centerLeft,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Start',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.textSecondaryColor(context),
-                        fontSize: 11,
-                      ),
-                    ),
-                    const HGapXs(),
-                    Icon(
-                      Icons.edit_rounded,
-                      size: 12,
-                      color: AppTheme.textSecondaryColor(context),
-                    ),
-                  ],
+        buildTimeCard(
+          label: 'Start',
+          time: _startTime,
+          onTap: _pickStart,
+        ),
+        const HGapXs(),
+        connectorDot(),
+        Container(
+          width: 10,
+          height: 1.5,
+          color: primaryAccent.withValues(alpha: 0.6),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: primaryAccent,
+            borderRadius: AppRadius.pillRadius,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.schedule_rounded,
+                size: 13,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
+              const HGapXs(),
+              Text(
+                _formatDuration(_duration),
+                style: AppTextStyles.label.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  _timeFormat.format(_startTime),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.primaryAccentColor(context),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppTheme.primaryColor.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Text(
-            _formatDuration(_duration),
-            style: TextStyle(
-              color: AppTheme.primaryAccentColor(context),
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          width: 10,
+          height: 1.5,
+          color: primaryAccent.withValues(alpha: 0.6),
         ),
-        Expanded(
-          child: TextButton(
-            onPressed: _pickEnd,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              alignment: Alignment.centerRight,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.edit_rounded,
-                      size: 12,
-                      color: AppTheme.textSecondaryColor(context),
-                    ),
-                    const HGapXs(),
-                    Text(
-                      'End',
-                      style: AppTheme.bodySmall.copyWith(
-                        color: AppTheme.textSecondaryColor(context),
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _timeFormat.format(_endTime),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.bodySmall.copyWith(
-                    color: AppTheme.primaryAccentColor(context),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        connectorDot(),
+        const HGapXs(),
+        buildTimeCard(
+          label: 'End',
+          time: _endTime,
+          onTap: _pickEnd,
         ),
       ],
     );
   }
 
   Widget _buildActionButtons() {
-    return AppActionButtons(
-      primaryLabel: _isEditing ? 'Save Changes' : 'Log Hours',
-      onPrimaryPressed: _save,
-      isPrimaryLoading: _saving,
-      primaryColor: AppTheme.primaryColor,
-      secondaryLabel: _isEditing ? 'Delete' : null,
-      onSecondaryPressed: _isEditing ? _confirmDelete : null,
-      isSecondaryLoading: _deleting,
-      height: 50,
+    final brightness = Theme.of(context).brightness;
+    final primaryBtn = SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: (_saving || _deleting) ? null : _save,
+        style: AppComponents.primaryButtonStyle(brightness: brightness),
+        icon: _saving
+            ? SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+              )
+            : Icon(
+                _isEditing ? Icons.check_rounded : Icons.play_arrow_rounded,
+                size: 18,
+              ),
+        label: Text(_isEditing ? 'Save Changes' : 'Log Hours'),
+      ),
+    );
+
+    if (!_isEditing) return primaryBtn;
+
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton(
+            onPressed: (_saving || _deleting) ? null : _confirmDelete,
+            style: AppComponents.secondaryButtonStyle(brightness: brightness),
+            child: _deleting
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.errorColor,
+                    ),
+                  )
+                : Text(
+                    'Delete',
+                    style: AppTextStyles.buttonLabel.copyWith(
+                      color: AppColors.errorColor,
+                    ),
+                  ),
+          ),
+        ),
+        const HGapMd(),
+        Expanded(flex: 2, child: primaryBtn),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = AppColors.primaryBorderColor(context);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: DraggableScrollableSheet(
         controller: _sheetController,
-        initialChildSize: 0.72,
-        minChildSize: 0.4,
-        maxChildSize: 0.92,
+        initialChildSize: 0.78,
+        minChildSize: 0.45,
+        maxChildSize: 0.94,
         expand: false,
         builder: (context, scrollController) {
           return Container(
             decoration: BoxDecoration(
-              color: AppTheme.background(context).withValues(alpha: 0.95),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border.all(color: AppTheme.borderColor(context), width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.shadowColor(context),
-                  blurRadius: 16,
-                  offset: const Offset(0, -4),
-                ),
-              ],
+              color: AppColors.surface(context),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.largeCard),
+              ),
+              border: Border.all(
+                color: borderColor,
+                width: AppDimensions.borderWidth,
+              ),
             ),
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.largeCard),
+              ),
               child: Column(
                 children: [
                   const VGapSm(),
                   Container(
-                    width: 40,
+                    width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppTheme.borderColor(context),
+                      color: borderColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -975,30 +1072,45 @@ class _LogHoursSheetState extends State<LogHoursSheet> {
                     child: ListView(
                       controller: scrollController,
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: EdgeInsets.fromLTRB(
+                        AppDimensions.screenHorizontalPadding,
+                        AppSpacing.xs,
+                        AppDimensions.screenHorizontalPadding,
+                        MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
+                      ),
                       children: [
                         _buildHeader(),
                         const VGapLg(),
-                        _buildSectionTitle('Duration'),
+                        _buildTimeRange(),
+                        const VGapLg(),
+                        _buildSectionTitle(
+                          'Duration',
+                          icon: Icons.bolt_rounded,
+                          trailing: Text(
+                            'Quick pick',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.textSecondaryColor(context),
+                            ),
+                          ),
+                        ),
                         const VGapSm(),
                         _buildDurationPresets(),
-                        if (_showCustomTimeRange) ...[
-                          const VGapLg(),
-                          _buildSectionTitle('Time Range'),
-                          const VGapSm(),
-                          _buildTimeRange(),
-                        ],
                         const VGapLg(),
-                        _buildSectionTitle('What did you do?'),
-                        const VGapMd(),
+                        _buildSectionTitle(
+                          'What did you do?',
+                          icon: Icons.track_changes_rounded,
+                        ),
+                        const VGapSm(),
                         _buildSuggestionChips(),
-                        if (_showCustomInput) ...[
-                          const VGapMd(),
-                          _buildLabelInput(),
-                        ],
                         const VGapLg(),
-                        _buildActionButtons(),
+                        _buildSectionTitle(
+                          _isAppUsage ? 'App Name' : 'Activity',
+                          icon: Icons.layers_rounded,
+                        ),
+                        const VGapSm(),
+                        _buildLabelInput(),
                         const VGapXl(),
+                        _buildActionButtons(),
                       ],
                     ),
                   ),

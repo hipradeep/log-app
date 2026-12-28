@@ -23,11 +23,13 @@ import '../services/service_locator.dart';
 import 'note_write_screen.dart';
 import 'calendar_scheduler_screen.dart';
 import '../controllers/dashboard_controller.dart';
+import '../controllers/settings_controller.dart';
 import '../widgets/app_provider.dart';
 import 'pomodoro_activities_screen.dart';
 import 'pomodoro_timer_screen.dart';
 import '../services/cache_service.dart';
 import '../widgets/dashboard_quick_actions.dart';
+import '../widgets/blocker_dashboard_banner.dart';
 import '../widgets/add_transaction_sheet.dart';
 import '../widgets/water_log_sheet.dart';
 import '../widgets/sticky_note_reminder_dialog.dart';
@@ -263,7 +265,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           return FullScreenPage(
             showScaffold: false,
             isScrollable: true,
-            title: 'LOG',
+            titleWidget: const AppLogLogo(fontSize: 24),
             headerSpacing: 64.0,
             padding: EdgeInsets.zero,
             actions: [
@@ -317,6 +319,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
     return [
       const VGapMd(),
+      _buildGreetingCard(context),
+      const VGapMd(),
       _buildHeaderDate(context),
       const VGapXs(),
       RepaintBoundary(
@@ -340,6 +344,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             controller.pendingCustomTasks.length +
             controller.completedCustomTasks.length,
       ),
+      const BlockerDashboardBanner(),
       const VGapXs(),
       _buildActivitiesAndCalendarSection(context, controller),
       SizedBox(height: 68 + MediaQuery.paddingOf(context).bottom + 24),
@@ -363,6 +368,92 @@ class _DashboardScreenState extends State<DashboardScreen>
         opacity: 0.06,
       ),
     ];
+  }
+
+  Widget _buildGreetingCard(BuildContext context) {
+    final userName = AppProvider.watch<SettingsController>(context).userName;
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12
+        ? 'Good Morning,'
+        : (hour < 17 ? 'Good Afternoon,' : 'Good Evening,');
+    final displayName =
+        userName.trim().isNotEmpty ? userName.trim() : 'Pradeep';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.screenHorizontalPadding,
+      ),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppTheme.surface(context).withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppTheme.borderColor(context),
+            width: 1,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -6,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: Image.asset(
+                    'assets/images/dashboard_greeting_mountain.png',
+                    width: 210,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.bottomRight,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  14,
+                  150,
+                  14,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      greeting,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.headingTextColor(context),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$displayName \u{1F44B}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.heading1.copyWith(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.headingTextColor(context),
+                      ),
+                    ),
+                    const VGapXs(),
+                    Text(
+                      'Track, build and improve\nyour daily life.',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondaryColor(context),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildHeaderDate(BuildContext context) {
@@ -684,26 +775,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (context) => ActivityCheckInSheet(
+                    builder: (sheetContext) => ActivityCheckInSheet(
                       activity: activity,
+                      onSkip: isCompletedList
+                          ? null
+                          : () => _executeSkipActivity(context, activity),
                     ),
                   );
                 },
-                onLongPress: isCompletedList
-                    ? null
-                    : () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (sheetContext) => ActivityCheckInSheet(
-                            activity: activity,
-                            subtasksReadOnly: true,
-                            onSkip: () =>
-                                _executeSkipActivity(context, activity),
-                          ),
-                        );
-                      },
               );
             },
           ),
@@ -772,60 +851,84 @@ class _DashboardScreenState extends State<DashboardScreen>
             },
             borderRadius: BorderRadius.circular(AppTheme.smallBorderRadius),
             child: SizedBox(
-              height: 28,
+              height: 34,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        isSkippedList
-                            ? Icons.next_plan_rounded
-                            : (isCompletedList ? Icons.check_circle_rounded : Icons.star_rounded),
-                        color: isSkippedList
-                            ? AppTheme.warningColor
-                            : (isCompletedList ? AppTheme.successColor : Colors.amber),
-                        size: 15,
-                      ),
-                      const HGapSm(),
-                      Text(
-                        (isSkippedList
-                            ? 'Skipped Today'
-                            : (isCompletedList ? 'Completed Today' : 'Active Activities')).toUpperCase(),
-                        style: AppTheme.bodySmall.copyWith(
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isSkippedList
+                              ? Icons.next_plan_rounded
+                              : (isCompletedList ? Icons.check_circle_rounded : Icons.star_rounded),
                           color: isSkippedList
                               ? AppTheme.warningColor
-                              : (isCompletedList
-                                  ? AppTheme.successColor
-                                  : AppTheme.textPrimaryColor(context)),
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          fontSize: 12,
+                              : (isCompletedList ? AppTheme.successColor : Colors.amber),
+                          size: 15,
                         ),
-                      ),
-                      const HGapSm(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: AppTheme.subtleFillColor(context),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: AppTheme.borderColor(context),
-                            width: 0.8,
+                        const HGapSm(),
+                        Flexible(
+                          child: Text(
+                            (isSkippedList
+                                    ? 'Skipped Today'
+                                    : (isCompletedList
+                                        ? 'Completed Today'
+                                        : 'Active Activities'))
+                                .toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.bodySmall.copyWith(
+                              color: isSkippedList
+                                  ? AppTheme.warningColor
+                                  : (isCompletedList
+                                      ? AppTheme.successColor
+                                      : AppTheme.textPrimaryColor(context)),
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          '$totalCount',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textSecondaryColor(context),
-                            height: 1.2,
+                        const HGapSm(),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: (!isCompletedList && !isSkippedList) ? 9 : 7,
+                            vertical: (!isCompletedList && !isSkippedList) ? 2 : 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (!isCompletedList && !isSkippedList)
+                                ? (Theme.of(context).brightness == Brightness.dark
+                                    ? AppTheme.primaryColor.withValues(alpha: 0.16)
+                                    : const Color(0xFFEAE2FC))
+                                : AppTheme.subtleFillColor(context),
+                            borderRadius: BorderRadius.circular(999),
+                            border: (!isCompletedList && !isSkippedList)
+                                ? null
+                                : Border.all(
+                                    color: AppTheme.borderColor(context),
+                                    width: 0.8,
+                                  ),
+                          ),
+                          child: Text(
+                            '$totalCount',
+                            style: TextStyle(
+                              fontSize: (!isCompletedList && !isSkippedList) ? 12 : 11,
+                              fontWeight: FontWeight.w600,
+                              color: (!isCompletedList && !isSkippedList)
+                                  ? AppTheme.headingTextColor(context)
+                                  : AppTheme.textSecondaryColor(context),
+                              height: 1.2,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const HGapSm(),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -902,41 +1005,30 @@ class _DashboardScreenState extends State<DashboardScreen>
                         const HGapXs(),
                       ],
                       if (!isCompletedList && !isSkippedList) ...[
-                        GestureDetector(
-                          onTap: () =>
-                              setState(() => _useActivityV2 = !_useActivityV2),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppTheme.subtleFillColor(context),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: AppTheme.borderColor(context),
-                                width: 0.8,
+                        Tooltip(
+                          message: _useActivityV2
+                              ? 'Switch to List view'
+                              : 'Switch to Grid view',
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _useActivityV2 = !_useActivityV2),
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              width: 34,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? AppTheme.primaryColor.withValues(alpha: 0.14)
+                                    : const Color(0xFFF3EFFF),
+                                borderRadius: BorderRadius.circular(11),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _useActivityV2
-                                      ? Icons.grid_view_rounded
-                                      : Icons.wrap_text_rounded,
-                                  size: 12,
-                                  color: AppTheme.textSecondaryColor(context),
-                                ),
-                                const HGapXs(),
-                                Text(
-                                  _useActivityV2 ? 'v2' : 'v1',
-                                  style: AppTheme.bodySmall.copyWith(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color:
-                                        AppTheme.textSecondaryColor(context),
-                                  ),
-                                ),
-                              ],
+                              child: Icon(
+                                _useActivityV2
+                                    ? Icons.grid_view_rounded
+                                    : Icons.notes_rounded,
+                                size: 16,
+                                color: AppTheme.headingTextColor(context),
+                              ),
                             ),
                           ),
                         ),
@@ -991,10 +1083,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
     });
   }
-
-
-
-
 
   void _handleSkipSelected(BuildContext context, List<Activity> sectionActivities) {
     final selectedIds = _selectedActivityIds.value;
@@ -1284,20 +1372,25 @@ class _CustomTaskChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
-        height: 58,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        height: 54,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sm,
+          AppSpacing.xs,
+          AppSpacing.sm,
+          AppSpacing.xs,
+        ),
         decoration: BoxDecoration(
           color: accentColor.withValues(
             alpha: isDark
                 ? (isCompleted ? 0.18 : 0.13)
                 : (isCompleted ? 0.12 : 0.085),
           ),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadius.iconContainerRadius,
           border: Border.all(
             color: isCompleted
                 ? accentColor.withValues(alpha: 0.28)
                 : Colors.transparent,
-            width: 1,
+            width: AppDimensions.borderWidth,
           ),
         ),
         child: Row(
@@ -1356,14 +1449,6 @@ class _CustomTaskChip extends StatelessWidget {
                 ),
               ),
             ),
-            if (hasEmoji && isCompleted) ...[
-              const SizedBox(width: 6),
-              Icon(
-                Icons.check_circle_rounded,
-                color: AppTheme.successColor,
-                size: 16,
-              ),
-            ],
           ],
         ),
       ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 
 class AppTooltip extends StatelessWidget {
@@ -46,7 +45,7 @@ class AppTooltip extends StatelessWidget {
           ),
         ],
       ),
-      textStyle: GoogleFonts.outfit(
+      textStyle: TextStyle(fontFamily: 'Inter', 
         color: Colors.white,
         fontSize: 10,
         fontWeight: FontWeight.bold,

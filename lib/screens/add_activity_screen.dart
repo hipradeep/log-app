@@ -4,8 +4,10 @@ import '../core/theme/app_theme.dart';
 import '../widgets/app_spacers.dart';
 import '../widgets/full_screen_page.dart';
 import '../models/activity.dart';
+import '../services/notification_service.dart';
 import '../widgets/app_popup_menu_button.dart';
 import '../widgets/emoji_picker.dart';
+import '../widgets/notification_permission_dialogs.dart';
 import '../widgets/pause_activity_sheet.dart';
 import 'manage_labels_screen.dart';
 
@@ -117,7 +119,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
       _descriptionController.text = a.description ?? '';
       _trackingType = a.trackingType;
       _repeatDays = List<int>.from(a.repeatDays);
-      if (a.scheduledTime != null) {
+      if (a.trackingType != 'multiple' && a.scheduledTime != null) {
         final parts = a.scheduledTime!.split(':');
         _scheduledTime = TimeOfDay(
           hour: int.parse(parts[0]),
@@ -130,6 +132,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         _subTasks.addAll(a.subTaskTemplates);
       }
       _reminderEnabled = a.reminderEnabled;
+      _loadLocalReminderOverride(a.id);
       _weight = a.weight;
       _points = a.points;
       _focusDuration = a.focusDuration;
@@ -143,11 +146,19 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
       if (widget.initialTrackingType != null) {
         _trackingType = widget.initialTrackingType!;
       }
-      if (_reminderEnabled) {
+      if (_reminderEnabled && _trackingType != 'multiple') {
         _scheduledTime = const TimeOfDay(hour: 8, minute: 0);
       }
     }
 
+  }
+
+  Future<void> _loadLocalReminderOverride(String activityId) async {
+    final localEnabled =
+        await NotificationService.isActivityReminderEnabledLocally(activityId);
+    if (!localEnabled && mounted) {
+      setState(() => _reminderEnabled = false);
+    }
   }
 
   @override
@@ -191,7 +202,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
     return '$hour:$minute $period';
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final name = _activityNameController.text.trim();
     if (name.isEmpty) return;
 
@@ -205,7 +216,9 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
       return;
     }
 
-    final timeStr = _formatTimeOfDay(_scheduledTime);
+    final timeStr = _trackingType == 'multiple'
+        ? null
+        : _formatTimeOfDay(_scheduledTime);
     final finalSubTasks = _trackingType == 'multiple'
         ? _subTasks
         : (_trackingType == 'single'
@@ -217,7 +230,23 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
 
     final descriptionStr = _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim();
 
+    if (_reminderEnabled) {
+      final allowed = await ensureNotificationPermissionForEnable(
+        context,
+        reason:
+            'Activity reminder permission is disabled. Open system settings and allow notifications for LOG before saving an enabled reminder.',
+      );
+      if (!allowed) {
+        if (mounted) setState(() => _reminderEnabled = false);
+        return;
+      }
+    }
+
     if (widget.initialActivity != null && widget.onEdit != null) {
+      await NotificationService.setActivityReminderEnabledLocally(
+        widget.initialActivity!.id,
+        _reminderEnabled,
+      );
       widget.onEdit!(
         name,
         _trackingType,
@@ -228,7 +257,9 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         endDate: _endDate,
         subTaskTemplates: finalSubTasks,
         description: descriptionStr,
-        reminderEnabled: _reminderEnabled,
+        reminderEnabled: _reminderEnabled
+            ? true
+            : widget.initialActivity!.reminderEnabled,
         weight: _weight,
         points: _points,
         focusDuration: _focusDuration,
@@ -264,6 +295,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
         symbolValue: _symbolValue,
       );
     }
+    if (!mounted) return;
     Navigator.pop(context);
   }
 
@@ -398,24 +430,9 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
           if (widget.initialActivity == null || widget.initialActivity!.isActive)
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: FilledButton(
+              child: AppBarFilledButton(
+                label: 'Save',
                 onPressed: _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primaryAccentColor(context),
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                  minimumSize: const Size(0, 34),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.xs,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.pillRadius,
-                  ),
-                  textStyle: AppTextStyles.label.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                child: const Text('Save'),
               ),
             ),
           if (widget.initialActivity != null) ...[
@@ -1017,27 +1034,38 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
                           AppTheme.switchInactiveThumbColor(context),
                       inactiveTrackColor:
                           AppTheme.switchInactiveTrackColor(context),
-                      onChanged: (val) =>
-                          setState(() => _reminderEnabled = val),
+                      onChanged: (val) async {
+                        if (val) {
+                          final allowed = await ensureNotificationPermissionForEnable(
+                            context,
+                            reason:
+                                'Activity reminder permission is disabled. Open system settings and allow notifications for LOG before enabling this reminder.',
+                          );
+                          if (!allowed || !mounted) return;
+                        }
+                        setState(() => _reminderEnabled = val);
+                      },
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          divider,
-          _buildScheduleRow(
-            icon: Icons.access_time_rounded,
-            label: 'Reminder Time',
-            value: _scheduledTime != null
-                ? _formatTimeForDisplay(_scheduledTime!)
-                : 'Select time',
-            enabled: _reminderEnabled,
-            onTap: _pickTime,
-            onClear: _scheduledTime != null
-                ? () => setState(() => _scheduledTime = null)
-                : null,
-          ),
+          if (_trackingType != 'multiple') ...[
+            divider,
+            _buildScheduleRow(
+              icon: Icons.access_time_rounded,
+              label: 'Reminder Time',
+              value: _scheduledTime != null
+                  ? _formatTimeForDisplay(_scheduledTime!)
+                  : 'Select time',
+              enabled: _reminderEnabled,
+              onTap: _pickTime,
+              onClear: _scheduledTime != null
+                  ? () => setState(() => _scheduledTime = null)
+                  : null,
+            ),
+          ],
           divider,
           _buildWeightDropdownRow(),
           divider,
@@ -1321,7 +1349,14 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
     return Tooltip(
       message: label,
       child: GestureDetector(
-        onTap: () => setState(() => _trackingType = value),
+        onTap: () => setState(() {
+          _trackingType = value;
+          if (_trackingType == 'multiple') {
+            _scheduledTime = null;
+          } else if (_reminderEnabled && _scheduledTime == null) {
+            _scheduledTime = const TimeOfDay(hour: 8, minute: 0);
+          }
+        }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -1548,7 +1583,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
                               backgroundColor:
                                   AppColors.primaryContainerColor(context),
                               foregroundColor: primaryAccent,
-                              icon: Icons.access_time_rounded,
+                              icon: Icons.notifications_active_rounded,
                             ),
                           ],
                           const HGapSm(),
@@ -1612,7 +1647,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
                       ),
                     ),
                     child: Icon(
-                      Icons.access_time_rounded,
+                      Icons.notifications_active_rounded,
                       color: _subTaskTime != null
                           ? primaryAccent
                           : AppTheme.textSecondaryColor(context),
@@ -1648,7 +1683,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> with WidgetsBindi
                   label: _formatTimeForDisplay(_subTaskTime!),
                   backgroundColor: AppColors.primaryContainerColor(context),
                   foregroundColor: primaryAccent,
-                  icon: Icons.access_time_rounded,
+                  icon: Icons.notifications_active_rounded,
                 ),
               ),
             ],

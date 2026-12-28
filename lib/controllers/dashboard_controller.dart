@@ -271,11 +271,68 @@ class DashboardController extends ChangeNotifier {
     String? Function(Activity) getSortingTime,
   ) {
     final List<Activity> dueNow = [];
-    final List<({Activity activity, DateTime start})> upcoming = [];
+    final List<({Activity activity, String displayName, DateTime start})>
+        upcoming = [];
+    final today = DateTime(now.year, now.month, now.day);
 
     for (final activity in pending) {
+      if (activity.trackingType == 'multiple' &&
+          activity.subTaskTemplates.isNotEmpty) {
+        final todayTask = _tasks.firstWhere(
+          (s) =>
+              s.activityId == activity.id &&
+              _isToday(s.timestamp, today) &&
+              s.subTasks.isNotEmpty,
+          orElse: () => Task(
+            id: '',
+            activityId: '',
+            taskName: '',
+            timestamp: today,
+            checked: false,
+          ),
+        );
+        bool hasDueOrUntimedSubtask = false;
+        for (final template in activity.subTaskTemplates) {
+          final parts = template.split('|');
+          final subTitle = parts.first.trim();
+          final isCheckedIn =
+              todayTask.subTasks.any((st) => st.title == parts.first && st.checked);
+          if (isCheckedIn) continue;
+          final timeStr = parts.length > 1 ? parts.last.trim() : '';
+          if (timeStr.isEmpty || timeStr.toLowerCase() == 'null') {
+            hasDueOrUntimedSubtask = true;
+            continue;
+          }
+          final parsed = TimeParser.parseTimeRange(timeStr);
+          final startAt = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            parsed.start.hour,
+            parsed.start.minute,
+          );
+          if (startAt.isAfter(now)) {
+            upcoming.add((
+              activity: activity,
+              displayName: subTitle.isNotEmpty
+                  ? '${activity.name} • $subTitle'
+                  : activity.name,
+              start: startAt,
+            ));
+          } else {
+            hasDueOrUntimedSubtask = true;
+          }
+        }
+        if (hasDueOrUntimedSubtask) {
+          dueNow.add(activity);
+        }
+        continue;
+      }
+
       final timeStr = getSortingTime(activity)?.trim();
-      if (timeStr == null || timeStr.isEmpty || timeStr.toLowerCase() == 'null') {
+      if (timeStr == null ||
+          timeStr.isEmpty ||
+          timeStr.toLowerCase() == 'null') {
         dueNow.add(activity);
         continue;
       }
@@ -290,7 +347,11 @@ class DashboardController extends ChangeNotifier {
       if (!now.isBefore(startAt)) {
         dueNow.add(activity);
       } else {
-        upcoming.add((activity: activity, start: startAt));
+        upcoming.add((
+          activity: activity,
+          displayName: activity.name,
+          start: startAt,
+        ));
       }
     }
 
@@ -302,9 +363,17 @@ class DashboardController extends ChangeNotifier {
     String activityTimeLabel = '';
     if (topDue != null) {
       final timeStr = getSortingTime(topDue)?.trim();
-      if (timeStr != null && timeStr.isNotEmpty && timeStr.toLowerCase() != 'null') {
+      if (timeStr != null &&
+          timeStr.isNotEmpty &&
+          timeStr.toLowerCase() != 'null') {
         final parsed = TimeParser.parseTimeRange(timeStr);
-        final startAt = DateTime(now.year, now.month, now.day, parsed.start.hour, parsed.start.minute);
+        final startAt = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          parsed.start.hour,
+          parsed.start.minute,
+        );
         activityTimeLabel = _widgetTimeFormat.format(startAt);
       }
     }
@@ -316,9 +385,10 @@ class DashboardController extends ChangeNotifier {
       activityTimeLabel: activityTimeLabel,
       pendingCount: dueNow.length,
       nextId: nextUp?.activity.id ?? '',
-      nextName: nextUp?.activity.name ?? '',
+      nextName: nextUp?.displayName ?? '',
       nextSymbol: nextUp?.activity.symbolValue ?? '',
-      nextTimeLabel: nextUp != null ? _widgetTimeFormat.format(nextUp.start) : '',
+      nextTimeLabel:
+          nextUp != null ? _widgetTimeFormat.format(nextUp.start) : '',
       nextDueAtMs: nextUp != null ? nextUp.start.millisecondsSinceEpoch : 0,
       upcomingCount: upcoming.length,
     );

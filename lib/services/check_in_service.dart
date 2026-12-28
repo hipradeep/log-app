@@ -82,7 +82,14 @@ class CheckInService {
     return snapshot.docs.map((doc) => CheckIn.fromFirestore(doc)).toList();
   }
 
-  Future<void> createCheckIn(String activityId, DateTime timestamp, bool checked, {bool skipped = false, String? subTaskName}) async {
+  Future<void> createCheckIn(
+    String activityId,
+    DateTime timestamp,
+    bool checked, {
+    bool skipped = false,
+    String? subTaskName,
+    double scale = 1.0,
+  }) async {
     if (checked && !skipped) {
       final now = DateTime.now();
       final isTargetToday = timestamp.year == now.year &&
@@ -128,7 +135,7 @@ class CheckInService {
     );
     final docRef = await _checkinsCollection.add(newCheckIn.toFirestore());
     if (checked && !skipped) {
-      unawaited(_awardXPAndCoins(activityId, checkInRef: docRef));
+      unawaited(_awardXPAndCoins(activityId, scale: scale, checkInRef: docRef));
     }
   }
 
@@ -141,7 +148,8 @@ class CheckInService {
         final basePoints = (data['points'] as num?)?.toInt() ?? 10;
 
         final coins = weight * 5.0 * scale;
-        final xp = (basePoints * scale).toInt();
+        final awardedPoints = double.parse((basePoints * scale).toStringAsFixed(2));
+        final xp = (basePoints * scale).round();
 
         final profileDoc = FirebaseFirestore.instance.collection('profile').doc('default_user');
         await FirebaseFirestore.instance.runTransaction((transaction) async {
@@ -173,7 +181,7 @@ class CheckInService {
         if (checkInRef != null) {
           try {
             await checkInRef.update({
-              'pointsAwarded': xp.toDouble(),
+              'pointsAwarded': awardedPoints,
               'activityName': data['name'] as String? ?? '',
               'symbol': data['symbolValue'] as String?,
             });

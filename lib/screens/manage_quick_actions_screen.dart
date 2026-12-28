@@ -13,7 +13,7 @@ class ManageQuickActionsScreen extends StatefulWidget {
 
 class _ManageQuickActionsScreenState extends State<ManageQuickActionsScreen> {
   final CacheService _cacheService = CacheService();
-  final List<String> _allActions = ['Focus 25m', 'Water 250ml', 'Fasting', 'Hour Log', 'New note', 'Add transaction', 'Day planner', 'Priority planner'];
+  final List<String> _allActions = ['Focus 25m', 'Water 250ml', 'Fasting', 'Hour Log', 'New note', 'Add transaction', 'Day planner', 'Priority planner', 'App Blocker'];
   List<String> _enabledActions = [];
   bool _isLoading = true;
 
@@ -131,6 +131,10 @@ class _ManageQuickActionsScreenState extends State<ManageQuickActionsScreen> {
                       } else if (action == 'Priority planner') {
                         emoji = '📋';
                         description = 'Prioritize today\'s tasks & activities';
+                        accentColor = AppTheme.primaryColor;
+                      } else if (action == 'App Blocker') {
+                        emoji = '🛡️';
+                        description = 'Block distracting URLs & apps';
                         accentColor = AppTheme.primaryColor;
                       } else {
                         emoji = '📝';

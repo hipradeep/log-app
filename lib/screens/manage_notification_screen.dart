@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/full_screen_page.dart';
 import '../widgets/app_spacers.dart';
+import '../widgets/notification_permission_dialogs.dart';
 import '../services/notification_service.dart';
 
 class ManageNotificationScreen extends StatefulWidget {
@@ -14,7 +15,8 @@ class ManageNotificationScreen extends StatefulWidget {
 
 class _ManageNotificationScreenState extends State<ManageNotificationScreen>
     with WidgetsBindingObserver {
-  bool _enabled = false;
+  bool _osEnabled = false;
+  bool _appEnabled = true;
   bool _isLoading = true;
 
   @override
@@ -36,165 +38,118 @@ class _ManageNotificationScreenState extends State<ManageNotificationScreen>
   }
 
   Future<void> _refresh() async {
-    final enabled = await NotificationService.areNotificationsEnabled();
+    final osEnabled = await NotificationService.isOsNotificationsEnabled();
+    final appEnabled = await NotificationService.isAppNotificationsEnabled();
     if (mounted) {
       setState(() {
-        _enabled = enabled;
+        _osEnabled = osEnabled;
+        _appEnabled = appEnabled;
         _isLoading = false;
       });
     }
   }
 
   Future<void> _toggleAppNotifications(bool value) async {
-    if (value) {
-      final status = await Permission.notification.request();
-      if (!status.isGranted && status.isPermanentlyDenied) {
+    if (!_osEnabled) {
+      if (!mounted) return;
+      final openSettings = await showNotificationSettingsDialog(
+        context,
+        message:
+            'Notification permission is disabled. Open system settings and allow notifications for LOG to enable reminders.',
+      );
+      if (openSettings) {
         await openAppSettings();
       }
-    } else {
-      // An app cannot revoke its own notification permission.
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Turn off LOG notifications in system settings.')),
-        );
-      }
-      await openAppSettings();
+      await _refresh();
+      return;
     }
-    await _refresh();
+
+    await NotificationService.setAppNotificationsEnabled(value);
+    if (mounted) {
+      setState(() {
+        _appEnabled = value;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            value
+                ? 'App notifications enabled.'
+                : 'App notifications disabled.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return FullScreenPage(
       title: 'Manage Notification',
+      titleStyle: AppTextStyles.heading2,
       showBackButton: true,
       isScrollable: true,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.compactScreenHorizontalPadding,
+      ),
       children: [
-        const VGapMd(),
+        const VGapSm(),
         _buildNotificationSection(context),
-        const VGapXxl(),
+        const VGapXl(),
       ],
     );
   }
 
   Widget _buildNotificationSection(BuildContext context) {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            'NOTIFICATIONS',
-            style: TextStyle(
-              color: AppTheme.textSecondaryColor(context).withValues(alpha: 0.8),
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.0,
-            ),
-          ),
+        AppComponents.sectionHeader(
+          context,
+          title: 'Notifications',
+          icon: Icons.notifications_active_rounded,
         ),
+        const VGapSm(),
         Container(
           width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppTheme.surface(context).withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppTheme.borderColor(context),
-              width: 1,
-            ),
-          ),
+          decoration: AppComponents.cardDecoration(context),
           child: Column(
             children: [
               _SwitchItem(
                 icon: Icons.notifications_active_outlined,
-                iconBgColor: AppTheme.primaryColor,
+                iconColor: primaryAccent,
                 title: 'App Notifications',
-                subtitle: 'Allow LOG to show reminders and alerts',
-                value: _enabled,
-                onChanged: _isLoading ? null : _toggleAppNotifications,
+                subtitle: !_osEnabled
+                    ? 'Permission denied. Open system settings to enable notifications.'
+                    : (_appEnabled
+                        ? 'Allow LOG to show reminders and alerts'
+                        : 'Disabled in app. Turn on to receive reminders and alerts.'),
+                value: _osEnabled && _appEnabled,
+                onChanged: (_isLoading || !_osEnabled)
+                    ? null
+                    : _toggleAppNotifications,
               ),
-              const _Divider(),
-              _MenuItem(
-                icon: Icons.notifications_active_rounded,
-                iconBgColor: AppTheme.secondaryColor,
-                title: 'Trigger Test Notification',
-                subtitle: 'Test banner notifications immediately (instant trigger)',
-                onTap: () async {
-                  await NotificationService.showInstantNotification(
-                    id: 9999,
-                    title: 'Test Notification 🔔',
-                    body: 'If you see this, your reminders are working perfectly!',
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Test notification triggered instantly!'),
-                      backgroundColor: AppTheme.successColor,
-                    ),
-                  );
-                },
-              ),
-              const _Divider(),
-              _MenuItem(
-                icon: Icons.timer_rounded,
-                iconBgColor: AppTheme.primaryColor,
-                title: 'Test Scheduled Notification (10s)',
-                subtitle: 'Schedule a test notification to trigger in 10 seconds',
-                onTap: () async {
-                  final triggerTime = DateTime.now().add(const Duration(seconds: 10));
-                  await NotificationService.scheduleOneShotNotification(
-                    id: 889,
-                    title: 'Scheduled Test ⏰',
-                    body: 'If you see this, scheduled alarms are working!',
-                    dateTime: triggerTime,
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Test notification scheduled for 10 seconds from now!'),
-                      backgroundColor: AppTheme.successColor,
-                    ),
-                  );
-                },
-              ),
-              const _Divider(),
-              _MenuItem(
-                icon: Icons.av_timer_rounded,
-                iconBgColor: AppTheme.warningColor,
-                title: 'Test Running Timer Notification',
-                subtitle: 'Show the ongoing focus timer with a live 5-minute countdown',
-                onTap: () async {
-                  await NotificationService.showSessionTimerNotification(
-                    title: 'Focusing: Test Activity',
-                    subtitle: 'Session is running in the background.',
-                    remainingSeconds: 300,
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Running timer notification shown - try pause/play!'),
-                      backgroundColor: AppTheme.successColor,
-                    ),
-                  );
-                },
-              ),
-              const _Divider(),
-              _MenuItem(
-                icon: Icons.timer_off_rounded,
-                iconBgColor: AppTheme.errorColor,
-                title: 'Dismiss Timer Notification',
-                subtitle: 'Remove the ongoing timer notification',
-                onTap: () async {
-                  await NotificationService.dismissSessionTimerNotification();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Timer notification dismissed.'),
-                      backgroundColor: AppTheme.successColor,
-                    ),
-                  );
-                },
-              ),
+              if (!_isLoading && !_osEnabled) ...[
+                const _Divider(),
+                _MenuItem(
+                  icon: Icons.settings_rounded,
+                  iconColor: AppTheme.warningColor,
+                  title: 'Open Notification Settings',
+                  subtitle:
+                      'Permission is required before reminders can be enabled',
+                  onTap: () async {
+                    final openSettings = await showNotificationSettingsDialog(
+                      context,
+                      message:
+                          'Notification permission is disabled. Open system settings and allow notifications for LOG.',
+                    );
+                    if (openSettings) {
+                      await openAppSettings();
+                    }
+                    await _refresh();
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -205,14 +160,14 @@ class _ManageNotificationScreenState extends State<ManageNotificationScreen>
 
 class _MenuItem extends StatelessWidget {
   final IconData icon;
-  final Color iconBgColor;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   const _MenuItem({
     required this.icon,
-    required this.iconBgColor,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -222,18 +177,27 @@ class _MenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.cardRadius,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: iconBgColor.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: AppComponents.iconContainerDecoration(
+                context,
+                color: iconColor.withValues(alpha: 0.14),
               ),
-              child: Icon(icon, color: iconBgColor.withValues(alpha: 0.8), size: 20),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: AppDimensions.iconSm,
+              ),
             ),
             const HGapMd(),
             Expanded(
@@ -242,20 +206,26 @@ class _MenuItem extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: AppTheme.bodyLarge.copyWith(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppTheme.headingTextColor(context),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const VGapXs(),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: AppTheme.bodySmall.copyWith(fontSize: 11),
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppTheme.textSecondaryColor(context),
+                    ),
                   ),
                 ],
               ),
             ),
+            const HGapXs(),
             Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppTheme.textSecondaryColor(context),
-              size: 14,
+              Icons.chevron_right_rounded,
+              color: AppTheme.textMutedColor(context),
+              size: 18,
             ),
           ],
         ),
@@ -266,7 +236,7 @@ class _MenuItem extends StatelessWidget {
 
 class _SwitchItem extends StatelessWidget {
   final IconData icon;
-  final Color iconBgColor;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final bool value;
@@ -274,7 +244,7 @@ class _SwitchItem extends StatelessWidget {
 
   const _SwitchItem({
     required this.icon,
-    required this.iconBgColor,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.value,
@@ -283,17 +253,27 @@ class _SwitchItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primaryAccent = AppTheme.primaryAccentColor(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconBgColor.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: AppComponents.iconContainerDecoration(
+              context,
+              color: iconColor.withValues(alpha: 0.14),
             ),
-            child: Icon(icon, color: iconBgColor.withValues(alpha: 0.8), size: 20),
+            child: Icon(
+              icon,
+              color: iconColor,
+              size: AppDimensions.iconSm,
+            ),
           ),
           const HGapMd(),
           Expanded(
@@ -302,23 +282,37 @@ class _SwitchItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTheme.bodyLarge.copyWith(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppTheme.headingTextColor(context),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                const VGapXs(),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: AppTheme.bodySmall.copyWith(fontSize: 11),
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppTheme.textSecondaryColor(context),
+                  ),
                 ),
               ],
             ),
           ),
-          Switch(
-            value: value,
-            activeThumbColor: AppTheme.primaryColor,
-            activeTrackColor: AppTheme.primaryColor.withValues(alpha: 0.4),
-            inactiveThumbColor: AppTheme.switchInactiveThumbColor(context),
-            inactiveTrackColor: AppTheme.switchInactiveTrackColor(context),
-            onChanged: onChanged,
+          const HGapXs(),
+          SizedBox(
+            height: 26,
+            child: Transform.scale(
+              scale: 0.78,
+              alignment: Alignment.centerRight,
+              child: Switch.adaptive(
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                value: value,
+                activeTrackColor: primaryAccent,
+                activeThumbColor: Theme.of(context).colorScheme.onPrimary,
+                inactiveThumbColor: AppTheme.switchInactiveThumbColor(context),
+                inactiveTrackColor: AppTheme.switchInactiveTrackColor(context),
+                onChanged: onChanged,
+              ),
+            ),
           ),
         ],
       ),
@@ -331,6 +325,11 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Divider(height: 1, color: AppTheme.borderColor(context));
+    return Divider(
+      height: 1,
+      indent: 60,
+      thickness: AppDimensions.borderWidth,
+      color: AppColors.divider(context),
+    );
   }
 }

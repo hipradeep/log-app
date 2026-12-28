@@ -11,14 +11,28 @@
     android:paddingEnd="14dp"
     android:paddingBottom="10dp">
 
-    <!-- First column: activity icon -->
-    <TextView
-        android:id="@+id/widget_activity_icon"
+    <!-- First column: activity emoji or icon -->
+    <FrameLayout
         android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:gravity="center"
-        android:text="🎯"
-        android:textSize="22sp" />
+        android:layout_height="38dp">
+
+        <TextView
+            android:id="@+id/widget_activity_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="🎯"
+            android:textSize="22sp" />
+
+        <ImageView
+            android:id="@+id/widget_activity_icon_img"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Activity icon"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <!-- Second column: title with the time below it -->
     <LinearLayout

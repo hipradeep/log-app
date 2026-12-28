@@ -15,4 +15,10 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <style name="BlockedOverlayTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F2FB</item>
+        <item name="android:statusBarColor">#F4F2FB</item>
+        <item name="android:navigationBarColor">#F4F2FB</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

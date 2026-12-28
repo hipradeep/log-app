@@ -1,6 +1,5 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/app_theme.dart';
 import 'app_spacers.dart';
@@ -286,7 +285,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
                                         const HGapMd(),
                                         Text(
                                           'Confirm Check-in',
-                                          style: GoogleFonts.outfit(
+                                          style: TextStyle(fontFamily: 'Inter', 
                                             fontSize: 16,
                                             fontWeight: FontWeight.w600,
                                             color: AppTheme.selectedChipTextColor(context),

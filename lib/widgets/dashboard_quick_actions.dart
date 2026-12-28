@@ -11,6 +11,8 @@ import '../screens/day_planner_screen.dart';
 import '../screens/fasting_screen.dart';
 import '../screens/hour_log_screen.dart';
 import '../screens/manage_budget_screen.dart';
+import '../screens/manage_quick_actions_screen.dart';
+import '../screens/url_blocker_screen.dart';
 import '../screens/water_log_screen.dart';
 import '../services/budget_service.dart';
 import '../services/cache_service.dart';
@@ -153,6 +155,7 @@ class _DashboardQuickActionsState extends State<DashboardQuickActions> {
     'Hour Log',
     'Add transaction',
     'Priority planner',
+    'App Blocker',
   ];
 
   void _onWaterLogs(List<WaterLogEntry> logs) {
@@ -302,7 +305,9 @@ class _DashboardQuickActionsState extends State<DashboardQuickActions> {
                 width: 58,
                 height: 58,
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? accentColor.withValues(alpha: 0.12)
+                      : const Color(0xFFF3EFFF),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: accentColor.withValues(alpha: 0.22),
@@ -523,6 +528,15 @@ class _DashboardQuickActionsState extends State<DashboardQuickActions> {
         progress: total > 0 ? (done / total).clamp(0.0, 1.0) : null,
         onTap: () => _pushScreen(context, const DayPlannerScreen()),
       );
+    } else if (action == 'App Blocker') {
+      return _buildActionButton(
+        context: context,
+        title: 'App Blocker',
+        emoji: '🛡️',
+        label: 'App Blocker',
+        accentColor: AppTheme.primaryColor,
+        onTap: () => _pushScreen(context, const UrlBlockerScreen()),
+      );
     }
     return null;
   }
@@ -601,13 +615,40 @@ class _DashboardQuickActionsState extends State<DashboardQuickActions> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Quick Actions'.toUpperCase(),
-            style: AppTheme.bodySmall.copyWith(
-              color: AppTheme.primaryAccentColor(context),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Quick Actions',
+                style: AppTextStyles.heading3.copyWith(
+                  color: AppTheme.headingTextColor(context),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ManageQuickActionsScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(
+                    'Manage',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppTheme.primaryAccentColor(context),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const VGapSm(),
           ...rows,

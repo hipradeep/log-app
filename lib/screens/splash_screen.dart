@@ -15,25 +15,62 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final AnimationController _pulseController;
+  late final Animation<double> _fadeAnimation;
+  late final Animation<Offset> _slideAnimation;
+  late final Animation<double> _taglineFadeAnimation;
+  late final Animation<Offset> _taglineSlideAnimation;
+  late final Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1100),
     );
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeIn),
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+
+    _fadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.65, curve: Curves.easeOut),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.14),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.7, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    _taglineFadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.35, 0.9, curve: Curves.easeOut),
+    );
+
+    _taglineSlideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.25),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.35, 0.95, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    _pulseAnimation = CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOutSine,
     );
 
     _controller.forward();
@@ -87,27 +124,21 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       }
     }
 
-    // Show onboarding on first launch
     final hasSeenWelcome = await CacheService().getHasSeenWelcome();
     if (!mounted) return;
-    if (!hasSeenWelcome) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const WelcomeScreen()),
-      );
-      return;
-    }
-
-    // Notification permission is checked on the main page instead of here.
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const MainNavigationScreen()),
+      MaterialPageRoute(
+        builder: (context) =>
+            hasSeenWelcome ? const MainNavigationScreen() : const WelcomeScreen(),
+      ),
     );
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _pulseController.dispose();
     super.dispose();
   }
 
@@ -118,55 +149,73 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       isScrollable: false,
       alignment: PageAlignment.center,
       children: [
-        FadeTransition(
-          opacity: _fadeAnimation,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Glowing Logo Container
-                Container(
-                  padding: const EdgeInsets.all(30),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.2),
-                        blurRadius: 50,
-                        spreadRadius: 20,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FadeTransition(
+              opacity: _fadeAnimation,
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _pulseAnimation,
+                    child: Image.asset(
+                      AppColors.isDarkMode(context)
+                          ? 'assets/images/splash_logo_dark.png'
+                          : 'assets/images/splash_logo.png',
+                      width: 180,
+                      height: 180,
+                      fit: BoxFit.contain,
+                      opacity: AlwaysStoppedAnimation<double>(
+                        AppColors.isDarkMode(context) ? 0.70 : 0.85,
                       ),
-                    ],
-                  ),
-                  child: Image.asset(
-                    'assets/images/splash_logo.png',
-                    width: 180,
-                    height: 180,
-                    fit: BoxFit.contain,
+                    ),
+                    builder: (context, child) {
+                      final t = _pulseAnimation.value;
+                      return Transform.scale(
+                        scale: 0.97 + (t * 0.05),
+                        child: Container(
+                          padding: const EdgeInsets.all(28),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.primaryColor.withValues(
+                              alpha: 0.08 + (t * 0.05),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.14 + (t * 0.10),
+                                ),
+                                blurRadius: 42 + (t * 16),
+                                spreadRadius: 12 + (t * 8),
+                              ),
+                            ],
+                          ),
+                          child: child,
+                        ),
+                      );
+                    },
                   ),
                 ),
-                const VGapXl(),
-                Text(
-                  'LOG',
-                  style: AppTheme.headingLarge.copyWith(
-                    fontSize: 48,
-                    letterSpacing: 8,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimaryColor(context),
-                  ),
-                ),
-                Text(
+              ),
+            ),
+            const VGapXl(),
+            FadeTransition(
+              opacity: _taglineFadeAnimation,
+              child: SlideTransition(
+                position: _taglineSlideAnimation,
+                child: Text(
                   'TRACK YOUR LIFE',
                   style: AppTheme.bodySmall.copyWith(
                     letterSpacing: 4,
-                    color: AppTheme.primaryAccentColor(context).withValues(alpha: 0.7),
+                    color: AppTheme.primaryAccentColor(context)
+                        .withValues(alpha: 0.7),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
         const VGapXxl(),
         const VGapXxl(),

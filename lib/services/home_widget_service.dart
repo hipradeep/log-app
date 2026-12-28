@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../screens/manage_labels_screen.dart';
 
 class HomeWidgetService {
   static const MethodChannel _channel = MethodChannel('com.pradeepapp.log/home_widget');
@@ -9,11 +13,54 @@ class HomeWidgetService {
 
   static String? _lastSyncedKey;
   static String? _lastWaterSyncedKey;
+  static final Map<String, String> _iconB64Cache = {};
   static ({String action, String activityId})? _cachedInitialAction;
   static bool _hasPeekedInitialAction = false;
 
   static bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  static Future<String> _renderSymbolIconBase64(String symbol) async {
+    if (symbol.isEmpty || HourLogLabelConfig.isEmoji(symbol)) return '';
+    final cached = _iconB64Cache[symbol];
+    if (cached != null) return cached;
+
+    try {
+      final iconData = HourLogLabelConfig.iconForName(symbol);
+      const double size = 72.0;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final textPainter = TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: String.fromCharCode(iconData.codePoint),
+          style: TextStyle(
+            fontSize: size * 0.78,
+            fontFamily: iconData.fontFamily,
+            package: iconData.fontPackage,
+            color: Colors.white,
+          ),
+        ),
+      )..layout();
+      textPainter.paint(
+        canvas,
+        Offset(
+          (size - textPainter.width) / 2,
+          (size - textPainter.height) / 2,
+        ),
+      );
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(size.toInt(), size.toInt());
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return '';
+      final b64 = base64Encode(byteData.buffer.asUint8List());
+      _iconB64Cache[symbol] = b64;
+      return b64;
+    } catch (e) {
+      debugPrint('HomeWidgetService._renderSymbolIconBase64 error: $e');
+      return '';
+    }
+  }
 
   static Future<void> updatePendingActivity({
     required String id,
@@ -29,7 +76,9 @@ class HomeWidgetService {
     String activityTimeLabel = '',
   }) async {
     if (!_isAndroid) return;
-    final syncKey = '$id|$name|$symbol|$activityTimeLabel|$pendingCount|$nextId|$nextName|$nextSymbol|$nextTimeLabel|$nextDueAtMs|$upcomingCount';
+    final iconBase64 = await _renderSymbolIconBase64(symbol);
+    final nextIconBase64 = await _renderSymbolIconBase64(nextSymbol);
+    final syncKey = '$id|$name|$symbol|$iconBase64|$activityTimeLabel|$pendingCount|$nextId|$nextName|$nextSymbol|$nextIconBase64|$nextTimeLabel|$nextDueAtMs|$upcomingCount';
     if (_lastSyncedKey == syncKey) return;
     _lastSyncedKey = syncKey;
 
@@ -38,11 +87,13 @@ class HomeWidgetService {
         'id': id,
         'name': name,
         'symbol': symbol,
+        'iconBase64': iconBase64,
         'activityTimeLabel': activityTimeLabel,
         'pendingCount': pendingCount,
         'nextId': nextId,
         'nextName': nextName,
         'nextSymbol': nextSymbol,
+        'nextIconBase64': nextIconBase64,
         'nextTimeLabel': nextTimeLabel,
         'nextDueAtMs': nextDueAtMs,
         'upcomingCount': upcomingCount,
